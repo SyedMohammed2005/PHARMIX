@@ -1,3 +1,4 @@
+
 import {
   CreditCard,
   IndianRupee,
@@ -33,8 +34,8 @@ export function PaymentAnalytics({
   const { summary, payments } = data;
 
   return (
-    <section className="rounded-xl border bg-white p-6 shadow-sm">
-      <div className="mb-6">
+    <section className="min-w-0 rounded-xl border bg-white p-4 shadow-sm sm:p-5 lg:p-6">
+      <div className="mb-5 sm:mb-6">
         <h2 className="text-lg font-semibold text-gray-900">
           Payment Analytics
         </h2>
@@ -45,40 +46,40 @@ export function PaymentAnalytics({
       </div>
 
       {/* Summary */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
         <PaymentCard
           title="Transactions"
-          value={summary.totalTransactions.toString()}
+          value={summary.totalTransactions.toLocaleString("en-IN")}
           icon={Receipt}
         />
 
         <PaymentCard
           title="Total Payments"
-          value={`₹${summary.totalAmount.toLocaleString()}`}
+          value={`₹${summary.totalAmount.toLocaleString("en-IN")}`}
           icon={IndianRupee}
         />
 
         <PaymentCard
           title="Refunded"
-          value={`₹${summary.totalRefundedAmount.toLocaleString()}`}
+          value={`₹${summary.totalRefundedAmount.toLocaleString("en-IN")}`}
           icon={Undo2}
         />
 
         <PaymentCard
           title="Net Amount"
-          value={`₹${summary.netAmount.toLocaleString()}`}
+          value={`₹${summary.netAmount.toLocaleString("en-IN")}`}
           icon={CreditCard}
         />
       </div>
 
       {/* Payment Methods */}
-      <div className="mt-8">
+      <div className="mt-6 sm:mt-8">
         <h3 className="mb-4 font-semibold text-gray-900">
           Payment Method Breakdown
         </h3>
 
         {payments.length === 0 ? (
-          <div className="rounded-lg border border-dashed p-6 text-center text-sm text-gray-500">
+          <div className="rounded-lg border border-dashed p-5 text-center text-sm text-gray-500 sm:p-6">
             No payment data available yet.
           </div>
         ) : (
@@ -86,10 +87,11 @@ export function PaymentAnalytics({
             {payments.map((payment) => (
               <div
                 key={payment.method}
-                className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between"
+                className="min-w-0 rounded-lg border p-3 sm:p-4"
               >
-                <div>
-                  <p className="font-semibold text-gray-900">
+                {/* Payment method */}
+                <div className="mb-3 min-w-0 sm:mb-4">
+                  <p className="break-words font-semibold text-gray-900">
                     {payment.method}
                   </p>
 
@@ -99,34 +101,35 @@ export function PaymentAnalytics({
                   </p>
                 </div>
 
-                <div className="flex gap-6 text-right">
-                  <div>
+                {/* Payment metrics */}
+                <div className="grid grid-cols-3 gap-2 border-t pt-3 sm:gap-4">
+                  <div className="min-w-0">
                     <p className="text-xs text-gray-500">
                       Total
                     </p>
 
-                    <p className="font-semibold text-gray-900">
-                      ₹{payment.totalAmount.toLocaleString()}
+                    <p className="mt-1 break-words text-sm font-semibold text-gray-900 sm:text-base">
+                      ₹{payment.totalAmount.toLocaleString("en-IN")}
                     </p>
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-xs text-gray-500">
                       Refunded
                     </p>
 
-                    <p className="font-semibold text-gray-900">
-                      ₹{payment.refundedAmount.toLocaleString()}
+                    <p className="mt-1 break-words text-sm font-semibold text-gray-900 sm:text-base">
+                      ₹{payment.refundedAmount.toLocaleString("en-IN")}
                     </p>
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-xs text-gray-500">
                       Net
                     </p>
 
-                    <p className="font-semibold text-gray-900">
-                      ₹{payment.netAmount.toLocaleString()}
+                    <p className="mt-1 break-words text-sm font-semibold text-gray-900 sm:text-base">
+                      ₹{payment.netAmount.toLocaleString("en-IN")}
                     </p>
                   </div>
                 </div>
@@ -152,19 +155,19 @@ function PaymentCard({
   }>;
 }) {
   return (
-    <div className="rounded-lg border p-4">
-      <div className="flex items-center justify-between">
+    <div className="min-w-0 rounded-lg border p-3 sm:p-4">
+      <div className="flex items-center justify-between gap-2">
         <p className="text-sm text-gray-500">
           {title}
         </p>
 
         <Icon
           size={20}
-          className="text-gray-500"
+          className="shrink-0 text-gray-500"
         />
       </div>
 
-      <p className="mt-3 text-xl font-bold text-gray-900">
+      <p className="mt-3 break-words text-lg font-bold text-gray-900 sm:text-xl">
         {value}
       </p>
     </div>

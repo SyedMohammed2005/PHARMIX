@@ -1,3 +1,4 @@
+
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
@@ -23,8 +24,8 @@ export function StockMovement({
   const { summary } = data;
 
   return (
-    <section className="rounded-xl border bg-white p-6 shadow-sm">
-      <div className="mb-6">
+    <section className="min-w-0 rounded-xl border bg-white p-4 shadow-sm sm:p-5 lg:p-6">
+      <div className="mb-5 sm:mb-6">
         <h2 className="text-lg font-semibold text-gray-900">
           Stock Movement
         </h2>
@@ -34,7 +35,7 @@ export function StockMovement({
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
         <MovementCard
           title="Stock Added"
           value={summary.stockAdded}
@@ -82,23 +83,23 @@ function MovementCard({
   }>;
 }) {
   return (
-    <div className="rounded-lg border p-4">
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-gray-500">
+    <div className="min-w-0 rounded-lg border p-3 sm:p-4">
+      <div className="flex items-center justify-between gap-2">
+        <p className="min-w-0 text-sm text-gray-500">
           {title}
         </p>
 
         <Icon
           size={20}
-          className="text-gray-500"
+          className="shrink-0 text-gray-500"
         />
       </div>
 
-      <p className="mt-3 text-2xl font-bold text-gray-900">
-        {value}
+      <p className="mt-3 break-words text-xl font-bold text-gray-900 sm:text-2xl">
+        {value.toLocaleString("en-IN")}
       </p>
 
-      <p className="mt-1 text-xs text-gray-500">
+      <p className="mt-1 break-words text-xs text-gray-500">
         {description}
       </p>
     </div>

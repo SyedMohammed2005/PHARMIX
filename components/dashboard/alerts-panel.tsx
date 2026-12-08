@@ -224,9 +224,9 @@ export function AlertsPanel({
   }, []);
 
   return (
-    <section className="space-y-6 rounded-xl border bg-white p-6 shadow-sm">
+   <section className="min-w-0 space-y-5 rounded-xl border bg-white p-4 shadow-sm sm:space-y-6 sm:p-6">
       {/* Header */}
-      <div className="flex items-start justify-between">
+     <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold text-gray-900">
             Pharmacy Alerts
@@ -255,7 +255,7 @@ export function AlertsPanel({
         </div>
 
         {/* Alert summary cards */}
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
           <AlertSummary
             title="Low Stock"
             count={summary.lowStockCount}
@@ -282,7 +282,7 @@ export function AlertsPanel({
         </div>
 
         {/* Detailed alerts */}
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <div className="mt-5 grid min-w-0 grid-cols-1 gap-5 sm:mt-6 sm:gap-6 lg:grid-cols-2">
           {/* Low stock */}
           <div>
             <h3 className="mb-3 font-semibold text-gray-900">
@@ -295,11 +295,11 @@ export function AlertsPanel({
               <div className="space-y-3">
                 {alerts.lowStock
                   .slice(0, 5)
-                  .map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex items-center justify-between rounded-lg border p-3"
-                    >
+                .map((item) => (
+  <div
+    key={item.id}
+    className="flex min-w-0 flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between"
+  >
                       <div>
                         <p className="font-medium text-gray-900">
                           {item.product.name}
@@ -339,9 +339,9 @@ export function AlertsPanel({
                 {alerts.expiringBatches
                   .slice(0, 5)
                   .map((batch) => (
-                    <div
-                      key={batch.id}
-                      className="flex items-center justify-between rounded-lg border p-3"
+                          <div
+                            key={batch.id}
+                     className="flex min-w-0 flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div>
                         <p className="font-medium text-gray-900">
@@ -375,7 +375,7 @@ export function AlertsPanel({
 
       {/* AI Inventory Intelligence */}
       <div className="border-t border-gray-200 pt-6">
-        <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div className="mb-5 flex min-w-0 flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex items-start gap-3">
             <div className="rounded-lg bg-indigo-50 p-2">
               <Brain
@@ -396,7 +396,7 @@ export function AlertsPanel({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+         <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 lg:w-auto">
             {aiSummary && (
               <div className="rounded-lg bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-700">
                 {aiSummary.totalAlerts} AI Alerts
@@ -500,7 +500,7 @@ export function AlertsPanel({
         {!aiLoading &&
           !aiError &&
           aiSummary && (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid min-w-0 grid-cols-2 gap-3 xl:grid-cols-4">
               <AIAlertSummary
                 label="Critical"
                 count={aiSummary.critical}
@@ -531,7 +531,7 @@ export function AlertsPanel({
         {!aiLoading &&
           !aiError &&
           aiAlerts.length > 0 && (
-            <div className="mt-5 flex items-center justify-between">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-gray-500">
                 Showing{" "}
                 <span className="font-semibold text-gray-900">
@@ -667,9 +667,9 @@ function AIAlertCard({
   };
 
   return (
-    <div
-      className={`rounded-lg border p-4 ${severityStyles[alert.severity]}`}
-    >
+   <div
+  className={`min-w-0 rounded-lg border p-3 sm:p-4 ${severityStyles[alert.severity]}`}
+>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -688,12 +688,11 @@ function AIAlertCard({
             </span>
           </div>
 
-          <p className="mt-2 text-sm text-gray-700">
+         <p className="mt-2 break-words text-sm text-gray-700">
             {alert.message}
           </p>
         </div>
-
-        <div className="shrink-0 rounded-lg bg-white/70 p-3 sm:max-w-xs">
+<div className="min-w-0 rounded-lg bg-white/70 p-3 sm:w-full sm:max-w-xs">
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
             Recommended action
           </p>

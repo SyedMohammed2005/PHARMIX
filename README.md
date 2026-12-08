@@ -34,3 +34,71 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+
+PHARMIX — Final development roadmap
+Here is the order I recommend.
+1. 1. Complete responsive design
+   First priority
+   Make every existing module work properly on:
+   - Mobile phones
+   - Tablets
+   - Laptops
+   - Desktop monitors
+   This includes the sidebar, dashboard, POS, tables, forms, charts, Copilot, modals and navigation.
+2. 2. API rate limiting and security
+   
+   Protect sensitive endpoints against excessive requests:
+   - Login attempts
+   - Password reset requests
+   - POS and transaction APIs
+   - AI Copilot requests
+   - Other sensitive endpoints
+   We'll consider distributed rate limiting because the application may eventually run across multiple server instances.
+3. 3. Forgot password and account recovery
+   
+   Add a secure recovery system:
+   - Forgot password link
+   - Email verification
+   - Single-use, time-limited reset token
+   - Password reset page
+   - Expire existing sessions after password reset where appropriate
+   No sending passwords through email.
+4. 4. Complete audit history
+   
+   We already have an Audit Logs module, so we'll enhance it rather than rebuild it.
+   
+   Record:
+   - Who logged in and when
+   - Successful and failed login attempts
+   - Who created, updated or deleted records
+   - Stock changes
+   - Sales and purchase activity
+   - User and role changes
+   - Before-and-after values where appropriate
+   Admin should be able to filter history by user, action, date and module.
+5. 5. Admin user management
+   
+   Admin should be able to:
+   - Create pharmacist accounts
+   - Create inventory manager accounts
+   - Create business analyst accounts
+   - Edit user details
+   - Activate/deactivate accounts
+   - Delete accounts when appropriate
+   - Assign and manage roles
+   We'll enforce permissions on the backend, not just hide frontend buttons.
+6. 6. QR / barcode scanner integration
+   
+   Integrate camera-based scanning.
+ 
+  
+   - Mobile: use the phone camera.
+   - Laptop: use the webcam, including your selfie camera.
+   - Scan a product or batch barcode/QR code.
+   - Find the corresponding product or batch.
+   - Use the result in inventory and POS workflows.
+   - Keep manual search as a fallback.
+   We'll also distinguish between QR codes and traditional barcodes.
+   
+7. 7. Concurrent POS transactions and inventory consistency

@@ -1,3 +1,4 @@
+
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/authorization";
 import { Sidebar } from "@/components/layout/sidebar";
@@ -17,14 +18,14 @@ export default async function DashboardLayout({
 
   return (
     <div className="relative flex min-h-screen bg-gray-50">
-      {/* Fixed icon sidebar */}
+      {/* Responsive navigation sidebar */}
       <Sidebar role={currentUser.role} />
 
       {/* Main application area */}
-      <div className="flex min-w-0 flex-1 flex-col pl-[56px]">
+      <div className="flex min-w-0 flex-1 flex-col pl-0 md:pl-[56px]">
         <DashboardHeader role={currentUser.role} />
 
-        <main className="flex-1 bg-gray-50 p-6">
+        <main className="min-w-0 flex-1 bg-gray-50 p-3 sm:p-4 lg:p-6">
           {children}
         </main>
       </div>
@@ -34,4 +35,3 @@ export default async function DashboardLayout({
     </div>
   );
 }
-

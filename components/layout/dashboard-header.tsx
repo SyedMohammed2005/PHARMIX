@@ -72,7 +72,7 @@ export function DashboardHeader({
   // Copilot state
   // --------------------------------------------------
 
-  
+
 
   // --------------------------------------------------
   // Notification state
@@ -256,9 +256,9 @@ export function DashboardHeader({
         current.map((notification) =>
           notification.id === notificationId
             ? {
-                ...notification,
-                isRead: true,
-              }
+              ...notification,
+              isRead: true,
+            }
             : notification,
         ),
       );
@@ -446,12 +446,11 @@ export function DashboardHeader({
   // --------------------------------------------------
 
   return (
-    <header className="relative flex h-16 items-center justify-between border-b border-gray-100 bg-white px-4 shadow-sm sm:px-6">
+    <header className="relative flex h-16 items-center justify-between border-b border-gray-100 bg-white pl-14 pr-3 shadow-sm md:px-6">
       {/* ------------------------------------------------
           Page information
       ------------------------------------------------ */}
-
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1 pr-2">
         <h2 className="truncate text-lg font-semibold text-gray-900">
           Dashboard
         </h2>
@@ -465,12 +464,12 @@ export function DashboardHeader({
           Right-side actions
       ------------------------------------------------ */}
 
-      <div className="flex items-center gap-2 sm:gap-3">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-3">
         {/* ------------------------------------------------
             AI Copilot
         ------------------------------------------------ */}
 
-      
+
 
         {/* ------------------------------------------------
             Divider
@@ -563,7 +562,7 @@ export function DashboardHeader({
               {/* Notification list */}
               <div className="max-h-[420px] overflow-y-auto">
                 {notificationsLoading &&
-                notifications.length === 0 ? (
+                  notifications.length === 0 ? (
                   <div className="flex items-center justify-center px-4 py-12">
                     <div className="h-6 w-6 animate-spin rounded-full border-2 border-gray-200 border-t-emerald-600" />
                   </div>
@@ -598,11 +597,10 @@ export function DashboardHeader({
                           key={
                             notification.id
                           }
-                          className={`border-b border-gray-100 px-4 py-3 transition-colors hover:bg-gray-50 ${
-                            !notification.isRead
+                          className={`border-b border-gray-100 px-4 py-3 transition-colors hover:bg-gray-50 ${!notification.isRead
                               ? "bg-emerald-50/30"
                               : "bg-white"
-                          }`}
+                            }`}
                         >
                           <div className="flex gap-3">
                             {/* Severity icon */}
@@ -620,11 +618,10 @@ export function DashboardHeader({
                             <div className="min-w-0 flex-1">
                               <div className="flex items-start justify-between gap-2">
                                 <p
-                                  className={`text-sm ${
-                                    !notification.isRead
+                                  className={`text-sm ${!notification.isRead
                                       ? "font-semibold text-gray-900"
                                       : "font-medium text-gray-700"
-                                  }`}
+                                    }`}
                                 >
                                   {
                                     notification.title
@@ -751,8 +748,8 @@ export function DashboardHeader({
           content flow because the panel is fixed.
       ------------------------------------------------ */}
 
-      
-      
+
+
     </header>
   );
 }

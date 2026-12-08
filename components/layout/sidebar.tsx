@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -271,8 +272,9 @@ export function Sidebar({ role }: SidebarProps) {
         type="button"
         onClick={() => setSidebarOpen((previous) => !previous)}
         aria-label={sidebarOpen ? "Close navigation" : "Open navigation"}
-        className="
-          fixed left-2.5 top-3 z-[70]
+        className={`
+          fixed top-3 z-[70]
+          ${sidebarOpen ? "left-[232px] md:left-2.5" : "left-2.5"}
           flex h-10 w-10 items-center justify-center
           rounded-xl border border-emerald-100 bg-white
           shadow-md shadow-emerald-900/5
@@ -281,7 +283,7 @@ export function Sidebar({ role }: SidebarProps) {
           hover:bg-emerald-50
           hover:shadow-lg
           active:scale-95
-        "
+        `}
       >
         <div
           className="
@@ -318,14 +320,19 @@ export function Sidebar({ role }: SidebarProps) {
           SIDEBAR
       ========================================================= */}
       <aside
-        onMouseEnter={() => setIsHovered(true)}
+        onMouseEnter={() => {
+          if (window.matchMedia("(min-width: 768px)").matches) {
+            setIsHovered(true);
+          }
+        }}
         onMouseLeave={() => setIsHovered(false)}
         className={`
           fixed inset-y-0 left-0 z-50
           flex flex-col bg-white
           shadow-xl shadow-gray-900/[0.06]
-          transition-[width] duration-300 ease-out
+          transition-[width,transform] duration-300 ease-out
           ${sidebarExpanded ? "w-[224px]" : "w-[56px]"}
+          ${sidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
         `}
       >
         {/* =======================================================

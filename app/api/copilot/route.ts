@@ -1,5 +1,8 @@
+
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/authorization";
+import { enforceCopilotRateLimit } from "@/lib/copilot-rate-limit";
+
 import { detectCopilotIntent } from "@/services/copilot/copilot-intent.service";
 import { buildCopilotContext } from "@/services/copilot/copilot-context.service";
 import { generateCopilotResponse } from "@/services/copilot/copilot-reasoning.service";
@@ -17,10 +20,17 @@ export async function POST(request: NextRequest) {
           success: false,
           message: "Unauthorized",
         },
-        {
-          status: 401,
-        },
+        { status: 401 },
       );
+    }
+
+    // Apply the Copilot-specific per-user rate limit.
+    const rateLimitResponse = await enforceCopilotRateLimit(
+      currentUser.userId,
+    );
+
+    if (rateLimitResponse) {
+      return rateLimitResponse;
     }
 
     const body = await request.json();
@@ -36,9 +46,7 @@ export async function POST(request: NextRequest) {
           success: false,
           message: "Question is required",
         },
-        {
-          status: 400,
-        },
+        { status: 400 },
       );
     }
 
@@ -75,11 +83,11 @@ export async function POST(request: NextRequest) {
             .slice(-10)
         : [];
 
-   const intentResult = detectCopilotIntent(
-  question,
-  days,
-  conversationHistory,
-);
+    const intentResult = detectCopilotIntent(
+      question,
+      days,
+      conversationHistory,
+    );
 
     const context = await buildCopilotContext({
       question,
@@ -146,12 +154,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         success: false,
-        message:
-          "Unable to process Copilot request",
+        message: "Unable to process Copilot request",
       },
-      {
-        status: 500,
-      },
+      { status: 500 },
     );
   }
 }

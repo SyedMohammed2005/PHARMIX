@@ -1,7 +1,9 @@
+
 import { NextResponse } from "next/server";
 import { createProductSchema } from "@/lib/validations/product";
 import { UserRole } from "@/src/generated/prisma/client";
 import { getCurrentUser, hasRole } from "@/lib/authorization";
+import { enforceApiRateLimit } from "@/lib/api-rate-limit";
 import {
   getProducts,
   createProduct,
@@ -19,6 +21,15 @@ export async function GET(request: Request) {
         },
         { status: 401 },
       );
+    }
+
+    // Apply per-user rate limiting.
+    const rateLimitResponse = await enforceApiRateLimit(
+      currentUser.userId,
+    );
+
+    if (rateLimitResponse) {
+      return rateLimitResponse;
     }
 
     const { searchParams } = new URL(request.url);
@@ -63,7 +74,6 @@ export async function GET(request: Request) {
     return NextResponse.json({
       success: true,
       count: result.products.length,
-
       pagination: {
         page: result.page,
         limit: result.limit,
@@ -74,7 +84,6 @@ export async function GET(request: Request) {
         hasPreviousPage:
           result.page > 1,
       },
-
       products: result.products,
     });
   } catch (error) {
@@ -105,6 +114,15 @@ export async function POST(request: Request) {
         },
         { status: 401 },
       );
+    }
+
+    // Apply per-user rate limiting.
+    const rateLimitResponse = await enforceApiRateLimit(
+      currentUser.userId,
+    );
+
+    if (rateLimitResponse) {
+      return rateLimitResponse;
     }
 
     const allowed = hasRole(currentUser.role, [
@@ -144,6 +162,7 @@ export async function POST(request: Request) {
       validation.data,
       currentUser.userId,
     );
+
     return NextResponse.json(
       {
         success: true,

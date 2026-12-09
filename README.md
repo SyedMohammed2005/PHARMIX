@@ -102,3 +102,35 @@ Here is the order I recommend.
    We'll also distinguish between QR codes and traditional barcodes.
    
 7. 7. Concurrent POS transactions and inventory consistency
+
+
+*How your authentication works
+
+
+User enters email and password
+            |
+
+Login API validates credentials
+            |
+
+createToken() creates JWT
+            |
+
+HTTP-only auth_token cookie
+            |
+
+Protected APIs verify JWT
+
+
+What happens when someone accesses /api/products
+GET request:
+1. getCurrentUser() verifies the JWT.
+2. Unauthenticated users receive 401.
+3. Authenticated users can retrieve products.
+4. Search, filtering, pagination and sorting are applied.
+POST request:
+1. Verifies authentication.
+2. Checks the user's role.
+3. Only ADMIN and INVENTORY_MANAGER can create products.
+4. Zod validates the request body.
+5. The product service creates the product.

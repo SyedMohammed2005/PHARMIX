@@ -209,10 +209,11 @@ export async function POST(request: Request) {
       );
     }
 
-    const token = await createToken({
-      userId: user.id,
-      role: user.role,
-    });
+   const token = await createToken({
+  userId: user.id,
+  role: user.role,
+  tokenVersion: user.tokenVersion,
+});
 
     await createAuditLog({
       userId: user.id,

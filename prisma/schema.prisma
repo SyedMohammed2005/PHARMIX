@@ -12,6 +12,7 @@ model User {
   name      String
   email     String   @unique
   password  String
+  tokenVersion Int @default(0)
   role      UserRole @default(PHARMACIST)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

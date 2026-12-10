@@ -386,6 +386,17 @@ export default function LoginPage() {
               </div>
             </div>
 
+            {/* Forgot Password */}
+            <div className="flex justify-end -mt-2">
+              <button
+                type="button"
+                onClick={() => router.push("/forgot-password")}
+                className="text-xs font-semibold text-[#009677] hover:text-[#008267] transition-colors"
+              >
+                Forgot Password?
+              </button>
+            </div>
+
             {/* Error Message */}
             {message && (
               <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-[11px] text-red-600">

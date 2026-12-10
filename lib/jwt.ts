@@ -11,6 +11,7 @@ const secretKey = new TextEncoder().encode(secret);
 export async function createToken(payload: {
   userId: string;
   role: string;
+  tokenVersion: number;
 }) {
   return new SignJWT(payload)
     .setProtectedHeader({ alg: "HS256" })
@@ -18,7 +19,6 @@ export async function createToken(payload: {
     .setExpirationTime("7d")
     .sign(secretKey);
 }
-
 export async function verifyToken(token: string) {
   const { payload } = await jwtVerify(token, secretKey);
 

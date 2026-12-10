@@ -33,3 +33,23 @@ export const copilotRateLimit = new Ratelimit({
   limiter: Ratelimit.slidingWindow(10, "1 m"),
   prefix: "pharmix:copilot",
 });
+
+/**
+ * Forgot Password protection:
+ * Maximum 3 requests per IP in 15 minutes.
+ */
+export const forgotPasswordRateLimit = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(3, "15 m"),
+  prefix: "pharmix:forgot-password",
+});
+
+/**
+ * Reset Password protection:
+ * Maximum 5 requests per IP in 15 minutes.
+ */
+export const resetPasswordRateLimit = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(5, "15 m"),
+  prefix: "pharmix:reset-password",
+});

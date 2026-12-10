@@ -137,3 +137,8 @@ export type PurchaseItem = Prisma.PurchaseItemModel
  * 
  */
 export type PurchasePayment = Prisma.PurchasePaymentModel
+/**
+ * Model PasswordResetToken
+ * 
+ */
+export type PasswordResetToken = Prisma.PasswordResetTokenModel

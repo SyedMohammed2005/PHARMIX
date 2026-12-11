@@ -27,8 +27,10 @@ type AuditLogFilters = {
   search?: string;
   from?: Date;
   to?: Date;
+    criticalOnly?: boolean;
   page?: number;
   limit?: number;
+  
 };
 
 function toJsonValue(
@@ -67,6 +69,7 @@ export async function createAuditLog(
   });
 }
 
+
 export async function getAuditLogs(
   filters: AuditLogFilters = {},
 ) {
@@ -79,62 +82,86 @@ export async function getAuditLogs(
     search,
     from,
     to,
+    criticalOnly,
     page = 1,
     limit = 20,
   } = filters;
 
   const skip = (page - 1) * limit;
 
+  const criticalActions: AuditAction[] = [
+    AuditAction.DELETE,
+    AuditAction.STOCK_ADJUSTMENT,
+    AuditAction.SALE_RETURNED,
+    AuditAction.SALE_REFUNDED,
+    AuditAction.PURCHASE_RETURNED,
+    AuditAction.ROLE_CHANGED,
+  ];
+
+  const actionConditions: Prisma.AuditLogWhereInput[] = [];
+
+  if (criticalOnly) {
+    actionConditions.push({
+      action: {
+        in: criticalActions,
+      },
+    });
+  }
+
+  if (action) {
+    actionConditions.push({ action });
+  }
+
   const where: Prisma.AuditLogWhereInput = {
     ...(userId ? { userId } : {}),
-    ...(action ? { action } : {}),
     ...(entity ? { entity } : {}),
     ...(entityId ? { entityId } : {}),
     ...(role
       ? {
-        user: {
-          role,
-        },
-      }
+          user: {
+            role,
+          },
+        }
       : {}),
     ...(from || to
       ? {
-        createdAt: {
-          ...(from ? { gte: from } : {}),
-          ...(to ? { lte: to } : {}),
-        },
-      }
+          createdAt: {
+            ...(from ? { gte: from } : {}),
+            ...(to ? { lte: to } : {}),
+          },
+        }
       : {}),
     ...(search
       ? {
-        OR: [
-          {
-            entity: {
-              contains: search,
-              mode: "insensitive",
+          OR: [
+            {
+              entity: {
+                contains: search,
+                mode: "insensitive",
+              },
             },
-          },
-          {
-            description: {
-              contains: search,
-              mode: "insensitive",
+            {
+              description: {
+                contains: search,
+                mode: "insensitive",
+              },
             },
-          },
-          {
-            entityId: {
-              contains: search,
-              mode: "insensitive",
+            {
+              entityId: {
+                contains: search,
+                mode: "insensitive",
+              },
             },
-          },
-        ],
-      }
+          ],
+        }
+      : {}),
+    ...(actionConditions.length > 0
+      ? { AND: actionConditions }
       : {}),
   };
 
   const [total, logs] = await Promise.all([
-    prisma.auditLog.count({
-      where,
-    }),
+    prisma.auditLog.count({ where }),
 
     prisma.auditLog.findMany({
       where,
@@ -164,6 +191,7 @@ export async function getAuditLogs(
     totalPages: Math.ceil(total / limit),
   };
 }
+
 
 export async function getAuditLogById(
   id: string,

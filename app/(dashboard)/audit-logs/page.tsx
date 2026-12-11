@@ -400,6 +400,9 @@ export default function AuditLogsPage() {
           params.set("entity", entity);
         }
 
+        if (criticalOnly) {
+          params.set("criticalOnly", "true");
+        }
         const response = await fetch(
           `/api/audit-logs?${params.toString()}`,
           {
@@ -448,6 +451,7 @@ export default function AuditLogsPage() {
     action,
     role,
     entity,
+    criticalOnly,
   ]);
 
   /*
@@ -643,14 +647,10 @@ export default function AuditLogsPage() {
    * filtering remains available. Critical-only then narrows the returned
    * page to critical actions.
    */
-  const displayedLogs = criticalOnly
-    ? logs.filter((log) =>
-        isCriticalAction(log.action),
-      )
-    : logs;
+  const displayedLogs = logs;
 
   return (
-    <div className="min-h-full space-y-6">
+ <div className="min-h-full w-full min-w-0 max-w-full space-y-6">
       {/* Page Header */}
       <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div>
@@ -684,11 +684,10 @@ export default function AuditLogsPage() {
             className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <RefreshCw
-              className={`h-4 w-4 ${
-                refreshing
+              className={`h-4 w-4 ${refreshing
                   ? "animate-spin"
                   : ""
-              }`}
+                }`}
             />
 
             Refresh
@@ -826,7 +825,7 @@ export default function AuditLogsPage() {
 
             <div className="grid gap-6 xl:grid-cols-2">
               {/* Activity By User */}
-              <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+             <div className="min-w-0 w-full max-w-full rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                 <div className="mb-5 flex items-start justify-between gap-4">
                   <div>
                     <div className="flex items-center gap-2">
@@ -867,8 +866,10 @@ export default function AuditLogsPage() {
                           bottom: 40,
                         }}
                       >
-                        <CartesianGrid
-                          strokeDasharray="3 3"
+                  <CartesianGrid
+  stroke="#E5E7EB"
+  strokeDasharray="4 4"
+  vertical={false}
                         />
 
                         <XAxis
@@ -888,17 +889,19 @@ export default function AuditLogsPage() {
                           }}
                         />
 
-                        <Tooltip />
+                      <Tooltip
+  contentStyle={{
+    borderRadius: "12px",
+    border: "1px solid #E5E7EB",
+    boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+  }} />
 
                         <Bar
                           dataKey="actionCount"
                           name="Activities"
-                          radius={[
-                            6,
-                            6,
-                            0,
-                            0,
-                          ]}
+                          fill="#6366F1"
+                          radius={[8, 8, 0, 0]}
+                          maxBarSize={48}
                         />
                       </BarChart>
                     </ResponsiveContainer>
@@ -924,8 +927,8 @@ export default function AuditLogsPage() {
                         <p className="text-xs text-gray-500">
                           {item.user?.role
                             ? formatRole(
-                                item.user.role,
-                              )
+                              item.user.role,
+                            )
                             : "System"}
                         </p>
                       </div>
@@ -939,7 +942,7 @@ export default function AuditLogsPage() {
               </div>
 
               {/* Activity By Entity */}
-              <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+            <div className="min-w-0 w-full max-w-full rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                 <div className="mb-5 flex items-start justify-between gap-4">
                   <div>
                     <div className="flex items-center gap-2">
@@ -961,7 +964,7 @@ export default function AuditLogsPage() {
                   </div>
                 </div>
 
-                <div className="h-[320px] w-full">
+                <div className="h-[280px] w-full min-w-0 sm:h-[320px]">
                   {entityChartData.length === 0 ? (
                     <div className="flex h-full items-center justify-center text-sm text-gray-500">
                       No entity activity data available.
@@ -974,15 +977,12 @@ export default function AuditLogsPage() {
                       <BarChart
                         data={entityChartData}
                         layout="vertical"
-                        margin={{
-                          top: 10,
-                          right: 20,
-                          left: 30,
-                          bottom: 10,
-                        }}
+                      margin={{ top: 10, right: 10, left: 0, bottom: 10 }}
                       >
-                        <CartesianGrid
-                          strokeDasharray="3 3"
+                      <CartesianGrid
+  stroke="#E5E7EB"
+  strokeDasharray="4 4"
+  vertical={false}
                         />
 
                         <XAxis
@@ -996,23 +996,25 @@ export default function AuditLogsPage() {
                         <YAxis
                           type="category"
                           dataKey="entity"
-                          width={100}
+                       width={78}
                           tick={{
                             fontSize: 11,
                           }}
                         />
 
-                        <Tooltip />
+                       <Tooltip
+  contentStyle={{
+    borderRadius: "12px",
+    border: "1px solid #E5E7EB",
+    boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+  }} />
 
                         <Bar
                           dataKey="actionCount"
                           name="Activities"
-                          radius={[
-                            0,
-                            6,
-                            6,
-                            0,
-                          ]}
+                          fill="#0D9488"
+                          radius={[0, 8, 8, 0]}
+                          maxBarSize={32}
                         />
                       </BarChart>
                     </ResponsiveContainer>
@@ -1052,7 +1054,7 @@ export default function AuditLogsPage() {
               </p>
             </div>
 
-            <div className="h-[320px] w-full">
+            <div className="h-[280px] w-full min-w-0 sm:h-[320px]">
               {trend.length === 0 ? (
                 <div className="flex h-full items-center justify-center text-sm text-gray-500">
                   No activity trend data available.
@@ -1062,17 +1064,15 @@ export default function AuditLogsPage() {
                   width="100%"
                   height="100%"
                 >
-                  <LineChart
-                    data={trend}
-                    margin={{
-                      top: 10,
-                      right: 20,
-                      left: 0,
-                      bottom: 10,
-                    }}
+                <LineChart
+  data={trend}
+  margin={{ top: 10, right: 10, left: -15, bottom: 10 }}
+
                   >
                     <CartesianGrid
-                      strokeDasharray="3 3"
+                      stroke="#E5E7EB"
+                      strokeDasharray="4 4"
+                      vertical={false}
                     />
 
                     <XAxis
@@ -1089,19 +1089,26 @@ export default function AuditLogsPage() {
                       }}
                     />
 
-                    <Tooltip />
+                 <Tooltip
+  contentStyle={{
+    borderRadius: "12px",
+    border: "1px solid #E5E7EB",
+    boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+  }} />
 
                     <Line
                       type="monotone"
                       dataKey="actionCount"
                       name="Activities"
+                      stroke="#7C3AED"
                       strokeWidth={3}
                       dot={{
                         r: 4,
+                        fill: "#FFFFFF",
+                        stroke: "#7C3AED",
+                        strokeWidth: 2,
                       }}
-                      activeDot={{
-                        r: 6,
-                      }}
+                      activeDot={{ r: 7, fill: "#7C3AED" }}
                     />
                   </LineChart>
                 </ResponsiveContainer>
@@ -1279,8 +1286,8 @@ export default function AuditLogsPage() {
                           {option === "ALL"
                             ? "All actions"
                             : formatAction(
-                                option,
-                              )}
+                              option,
+                            )}
                         </option>
                       ),
                     )}
@@ -1306,8 +1313,8 @@ export default function AuditLogsPage() {
                         {option === "ALL"
                           ? "All roles"
                           : formatRole(
-                              option,
-                            )}
+                            option,
+                          )}
                       </option>
                     ),
                   )}
@@ -1345,11 +1352,10 @@ export default function AuditLogsPage() {
                   onClick={
                     handleCriticalToggle
                   }
-                  className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition ${
-                    criticalOnly
+                  className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition ${criticalOnly
                       ? "border-red-200 bg-red-50 text-red-700"
                       : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"
-                  }`}
+                    }`}
                 >
                   <ShieldAlert className="h-4 w-4" />
 
@@ -1363,22 +1369,22 @@ export default function AuditLogsPage() {
                   role !== "ALL" ||
                   entity !== "ALL" ||
                   criticalOnly) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearch("");
-                      setAction("ALL");
-                      setRole("ALL");
-                      setEntity("ALL");
-                      setCriticalOnly(false);
-                      setPage(1);
-                    }}
-                    className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-gray-500 transition hover:bg-gray-100 hover:text-gray-700"
-                  >
-                    <X className="h-4 w-4" />
-                    Clear filters
-                  </button>
-                )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearch("");
+                        setAction("ALL");
+                        setRole("ALL");
+                        setEntity("ALL");
+                        setCriticalOnly(false);
+                        setPage(1);
+                      }}
+                      className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-gray-500 transition hover:bg-gray-100 hover:text-gray-700"
+                    >
+                      <X className="h-4 w-4" />
+                      Clear filters
+                    </button>
+                  )}
               </div>
             </div>
 
@@ -1467,11 +1473,10 @@ export default function AuditLogsPage() {
                           return (
                             <tr
                               key={log.id}
-                              className={`transition hover:bg-gray-50 ${
-                                critical
+                              className={`transition hover:bg-gray-50 ${critical
                                   ? "bg-red-50/30"
                                   : "bg-white"
-                              }`}
+                                }`}
                             >
                               <td className="px-5 py-4">
                                 <div className="flex items-center gap-2">
@@ -1645,8 +1650,8 @@ export default function AuditLogsPage() {
                   {isCriticalAction(
                     selectedLog.action,
                   ) && (
-                    <ShieldAlert className="h-5 w-5 text-red-500" />
-                  )}
+                      <ShieldAlert className="h-5 w-5 text-red-500" />
+                    )}
 
                   <h2 className="text-xl font-semibold text-gray-900">
                     Audit Event Details
@@ -1768,10 +1773,10 @@ export default function AuditLogsPage() {
                       <p className="mt-1 text-sm text-gray-700">
                         {selectedLog.user
                           ? formatRole(
-                              selectedLog
-                                .user
-                                .role,
-                            )
+                            selectedLog
+                              .user
+                              .role,
+                          )
                           : "N/A"}
                       </p>
                     </div>

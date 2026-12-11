@@ -24,10 +24,9 @@ export default async function DashboardLayout({
       {/* Main application area */}
       <div className="flex min-w-0 flex-1 flex-col pl-0 md:pl-[56px]">
         <DashboardHeader role={currentUser.role} />
-
-        <main className="min-w-0 flex-1 bg-gray-50 p-3 sm:p-4 lg:p-6">
-          {children}
-        </main>
+<main className="min-w-0 w-full max-w-full flex-1 overflow-x-clip bg-gray-50 p-3 sm:p-4 lg:p-6">
+  {children}
+</main>
       </div>
 
       {/* Global floating Copilot */}

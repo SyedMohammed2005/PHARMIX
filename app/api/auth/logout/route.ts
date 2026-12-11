@@ -1,3 +1,4 @@
+
 import { NextResponse } from "next/server";
 import { verifyToken } from "@/lib/jwt";
 import { createAuditLog } from "@/services/audit.service";
@@ -9,7 +10,7 @@ export async function POST(request: Request) {
       .get("cookie")
       ?.split(";")
       .find((cookie) =>
-        cookie.trim().startsWith("auth_token=")
+        cookie.trim().startsWith("auth_token="),
       )
       ?.split("=")[1];
 
@@ -17,25 +18,35 @@ export async function POST(request: Request) {
       try {
         const payload = await verifyToken(token);
 
-        if (payload.userId) {
+        if (typeof payload.userId === "string") {
+          const clientIp =
+            request.headers.get("x-real-ip") ||
+            (process.env.NODE_ENV === "development"
+              ? "127.0.0.1"
+              : undefined);
+
           await createAuditLog({
-            userId: String(payload.userId),
+            userId: payload.userId,
             action: AuditAction.LOGOUT,
             entity: "User",
-            entityId: String(payload.userId),
+            entityId: payload.userId,
             description: "User logged out successfully",
             beforeData: {
-              userId: String(payload.userId),
-              role: payload.role
-                ? String(payload.role)
-                : null,
+              userId: payload.userId,
+              role:
+                typeof payload.role === "string"
+                  ? payload.role
+                  : null,
             },
+            ipAddress: clientIp,
+            userAgent:
+              request.headers.get("user-agent") ?? undefined,
           });
         }
-      } catch (tokenError) {
-        console.warn(
-          "Unable to create logout audit:",
-          tokenError
+      } catch (auditError) {
+        console.error(
+          "Logout audit logging failed:",
+          auditError,
         );
       }
     }
@@ -55,17 +66,14 @@ export async function POST(request: Request) {
 
     return response;
   } catch (error) {
-    console.error(
-      "POST /api/auth/logout error:",
-      error
-    );
+    console.error("POST /api/auth/logout error:", error);
 
     return NextResponse.json(
       {
         success: false,
         message: "Failed to logout",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

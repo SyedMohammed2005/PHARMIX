@@ -139,16 +139,20 @@ if (criticalLogsRequested) {
   });
 }
     const userId =
-      searchParams.get("userId") || undefined;
+  searchParams.get("userId") || undefined;
 
-    const entity =
-      searchParams.get("entity") || undefined;
+const entity =
+  searchParams.get("entity") || undefined;
 
-    const entityId =
-      searchParams.get("entityId") || undefined;
+const entityId =
+  searchParams.get("entityId") || undefined;
 
-    const search =
-      searchParams.get("search") || undefined;
+// Critical events filter
+const criticalOnly =
+  searchParams.get("criticalOnly") === "true";
+
+const search =
+  searchParams.get("search") || undefined;
 
     // -----------------------------
     // Action filter
@@ -295,18 +299,19 @@ if (criticalLogsRequested) {
     // Fetch audit logs
     // -----------------------------
 
-    const result = await getAuditLogs({
-      userId,
-      role,
-      action,
-      entity,
-      entityId,
-      search,
-      from,
-      to,
-      page,
-      limit,
-    });
+   const result = await getAuditLogs({
+  userId,
+  role,
+  action,
+  entity,
+  entityId,
+  criticalOnly,
+  search,
+  from,
+  to,
+  page,
+  limit,
+});
 
     return NextResponse.json({
       success: true,

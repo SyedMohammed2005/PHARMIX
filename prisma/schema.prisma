@@ -16,7 +16,7 @@ model User {
   role      UserRole @default(PHARMACIST)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-
+isActive Boolean @default(true)
   auditLogs             AuditLog[]
   notifications         Notification[]
   medicineSubstitutions MedicineSubstitution[]

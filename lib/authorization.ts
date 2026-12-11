@@ -36,10 +36,15 @@ export async function getCurrentUser() {
         id: true,
         role: true,
         tokenVersion: true,
+        isActive: true,
       },
     });
 
-    if (!user || user.tokenVersion !== payload.tokenVersion) {
+    if (
+      !user ||
+      !user.isActive ||
+      user.tokenVersion !== payload.tokenVersion
+    ) {
       return null;
     }
 

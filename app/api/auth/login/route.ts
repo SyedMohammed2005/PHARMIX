@@ -106,6 +106,15 @@ export async function POST(request: Request) {
       );
     }
 
+    if (!user.isActive) {
+  return NextResponse.json(
+    {
+      success: false,
+      message: "Your account has been deactivated. Contact an administrator.",
+    },
+    { status: 403 },
+  );
+}
     // 3. Create JWT with the current token version.
     const token = await createToken({
       userId: user.id,

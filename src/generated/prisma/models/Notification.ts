@@ -499,10 +499,6 @@ export type EnumNotificationSeverityFieldUpdateOperationsInput = {
   set?: $Enums.NotificationSeverity
 }
 
-export type BoolFieldUpdateOperationsInput = {
-  set?: boolean
-}
-
 export type NotificationCreateWithoutUserInput = {
   id?: string
   type: $Enums.NotificationType

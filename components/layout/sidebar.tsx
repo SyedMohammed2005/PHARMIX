@@ -144,6 +144,12 @@ const navigationItems: NavigationItem[] = [
     icon: ScrollText,
     roles: ["ADMIN", "BUSINESS_ANALYST"],
   },
+  {
+  name: "User Management",
+  href: "/users",
+  icon: Users,
+  roles: ["ADMIN"],
+},
 ];
 
 const ROW_HEIGHT = 44;

@@ -118,6 +118,21 @@ export async function getProductById(id: string) {
   });
 }
 
+export async function getProductByCode(code: string) {
+  return prisma.product.findFirst({
+    where: {
+      OR: [
+        { barcode: code },
+        { sku: code },
+      ],
+    },
+    include: {
+      category: true,
+      supplier: true,
+      inventory: true,
+    },
+  });
+}
 export async function createProduct(
   data: {
     name: string;

@@ -1,11 +1,14 @@
+
 "use client";
 
+import { BarcodeScanner } from "@/components/scanner/barcode-scanner";
 import { useEffect, useMemo, useState } from "react";
 
 type Product = {
   id: string;
   name: string;
   sku: string;
+  barcode?: string | null;
   sellingPrice: number;
   mrp: number;
   inventory: {
@@ -46,6 +49,8 @@ type CartItem = {
 
 export function PosInterface() {
   const [search, setSearch] = useState("");
+  const [showScanner, setShowScanner] = useState(false);
+  const [lookingUpCode, setLookingUpCode] = useState(false);
 
   const [products, setProducts] = useState<Product[]>([]);
   const [batches, setBatches] = useState<Batch[]>([]);
@@ -53,19 +58,17 @@ export function PosInterface() {
   const [cart, setCart] = useState<CartItem[]>([]);
 
   const [loadingProducts, setLoadingProducts] = useState(false);
-
   const [loadingBatches, setLoadingBatches] = useState(true);
 
   const [message, setMessage] = useState("");
 
   const [showPayment, setShowPayment] = useState(false);
 
-  const [paymentMethod, setPaymentMethod] = useState<"CASH" | "CARD" | "UPI">(
-    "CASH",
-  );
+  const [paymentMethod, setPaymentMethod] = useState<
+    "CASH" | "CARD" | "UPI"
+  >("CASH");
 
   const [processingSale, setProcessingSale] = useState(false);
-
   const [saleSuccess, setSaleSuccess] = useState("");
 
   // Fetch all batches once
@@ -75,7 +78,6 @@ export function PosInterface() {
 
       try {
         const response = await fetch("/api/batches");
-
         const result: BatchesResponse = await response.json();
 
         if (result.success) {
@@ -85,7 +87,6 @@ export function PosInterface() {
         }
       } catch (error) {
         console.error("Failed to fetch batches:", error);
-
         setBatches([]);
       } finally {
         setLoadingBatches(false);
@@ -114,7 +115,6 @@ export function PosInterface() {
         }
       } catch (error) {
         console.error("Failed to search products:", error);
-
         setProducts([]);
       } finally {
         setLoadingProducts(false);
@@ -144,7 +144,8 @@ export function PosInterface() {
       })
       .sort((a, b) => {
         return (
-          new Date(a.expiryDate).getTime() - new Date(b.expiryDate).getTime()
+          new Date(a.expiryDate).getTime() -
+          new Date(b.expiryDate).getTime()
         );
       });
 
@@ -168,7 +169,8 @@ export function PosInterface() {
     setCart((currentCart) => {
       const existingItem = currentCart.find(
         (item) =>
-          item.product.id === product.id && item.batchId === selectedBatch.id,
+          item.product.id === product.id &&
+          item.batchId === selectedBatch.id,
       );
 
       if (existingItem) {
@@ -181,7 +183,8 @@ export function PosInterface() {
         }
 
         return currentCart.map((item) =>
-          item.product.id === product.id && item.batchId === selectedBatch.id
+          item.product.id === product.id &&
+          item.batchId === selectedBatch.id
             ? {
                 ...item,
                 quantity: item.quantity + 1,
@@ -203,6 +206,35 @@ export function PosInterface() {
         },
       ];
     });
+  };
+
+  // Handle scanned barcode or QR code
+  const handleBarcodeDetected = async (code: string) => {
+    setShowScanner(false);
+    setLookingUpCode(true);
+    setMessage("");
+
+    try {
+      const response = await fetch(
+        `/api/products/lookup?code=${encodeURIComponent(code.trim())}`,
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        setMessage(result.message || "Product not found.");
+        return;
+      }
+
+      const product: Product = result.product;
+
+      addToCart(product);
+    } catch (error) {
+      console.error("Barcode lookup failed:", error);
+      setMessage("Unable to look up the scanned product.");
+    } finally {
+      setLookingUpCode(false);
+    }
   };
 
   // Increase quantity
@@ -249,6 +281,7 @@ export function PosInterface() {
     );
   };
 
+  // Update quantity manually
   const updateQuantity = (
     productId: string,
     batchId: string,
@@ -256,7 +289,6 @@ export function PosInterface() {
   ) => {
     setMessage("");
 
-    // Allow the input to be temporarily empty
     if (value === "") {
       setCart((currentCart) =>
         currentCart.map((item) =>
@@ -271,7 +303,6 @@ export function PosInterface() {
 
     const quantity = Number(value);
 
-    // Only allow whole positive numbers
     if (!Number.isInteger(quantity) || quantity < 0) {
       return;
     }
@@ -284,7 +315,6 @@ export function PosInterface() {
       return;
     }
 
-    // Prevent quantity greater than available stock
     if (quantity > cartItem.availableBatchStock) {
       setMessage(
         `Only ${cartItem.availableBatchStock} units of ${cartItem.product.name} are available in this batch.`,
@@ -306,7 +336,8 @@ export function PosInterface() {
   const removeFromCart = (productId: string, batchId: string) => {
     setCart((currentCart) =>
       currentCart.filter(
-        (item) => !(item.product.id === productId && item.batchId === batchId),
+        (item) =>
+          !(item.product.id === productId && item.batchId === batchId),
       ),
     );
   };
@@ -323,8 +354,8 @@ export function PosInterface() {
   const tax = useMemo(() => {
     return cart.reduce((total, item) => {
       const itemSubtotal = item.unitPrice * item.quantity;
-
-      const itemTax = itemSubtotal * ((item.product.inventory ? 5 : 5) / 100);
+      const itemTax =
+        itemSubtotal * ((item.product.inventory ? 5 : 5) / 100);
 
       return total + itemTax;
     }, 0);
@@ -344,8 +375,7 @@ export function PosInterface() {
     });
   };
 
-  const total = subtotal + tax;
-
+  // Complete sale
   const completeSale = async () => {
     if (cart.length === 0) {
       setMessage("Your cart is empty.");
@@ -388,7 +418,6 @@ export function PosInterface() {
       setShowPayment(false);
     } catch (error) {
       console.error("Failed to complete sale:", error);
-
       setMessage("Something went wrong while completing the sale.");
     } finally {
       setProcessingSale(false);
@@ -409,13 +438,38 @@ export function PosInterface() {
           </span>
         </div>
 
-        <input
-          type="text"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search medicines..."
-          className="mt-4 w-full rounded-md border px-4 py-2 text-black outline-none focus:ring-2 focus:ring-gray-300"
-        />
+        {/* Search and barcode scanner */}
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+          <input
+            type="text"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search medicines..."
+            className="w-full rounded-md border px-4 py-2 text-black outline-none focus:ring-2 focus:ring-gray-300"
+          />
+
+          <button
+            type="button"
+            onClick={() => setShowScanner((current) => !current)}
+            disabled={lookingUpCode}
+            className="rounded-md bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
+          >
+            {showScanner ? "Close Scanner" : "Scan Barcode"}
+          </button>
+        </div>
+
+        {lookingUpCode && (
+          <p className="mt-2 text-sm text-blue-600">
+            Looking up scanned product...
+          </p>
+        )}
+
+        {showScanner && (
+          <BarcodeScanner
+            onDetected={handleBarcodeDetected}
+            onClose={() => setShowScanner(false)}
+          />
+        )}
 
         {message && (
           <div className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-600">
@@ -500,25 +554,24 @@ export function PosInterface() {
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-semibold">Current Sale</h2>
 
-          {message && (
-            <div className="mt-4 rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-700">
-              {message}
-            </div>
-          )}
-
-          {saleSuccess && (
-            <div className="mt-4 rounded-md border border-green-300 bg-green-50 p-3 text-sm text-green-700">
-              {saleSuccess}
-            </div>
-          )}
-
           {cart.length > 0 && (
             <span className="text-sm text-gray-500">
-              {totalItems} item
-              {totalItems !== 1 ? "s" : ""}
+              {totalItems} item{totalItems !== 1 ? "s" : ""}
             </span>
           )}
         </div>
+
+        {message && (
+          <div className="mt-4 rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-700">
+            {message}
+          </div>
+        )}
+
+        {saleSuccess && (
+          <div className="mt-4 rounded-md border border-green-300 bg-green-50 p-3 text-sm text-green-700">
+            {saleSuccess}
+          </div>
+        )}
 
         {cart.length === 0 ? (
           <div className="mt-6 rounded-md border border-dashed p-8 text-center">
@@ -635,7 +688,9 @@ export function PosInterface() {
               <div className="flex justify-between text-sm">
                 <span className="text-gray-600">Subtotal</span>
 
-                <span className="font-medium">₹{subtotal.toFixed(2)}</span>
+                <span className="font-medium">
+                  ₹{subtotal.toFixed(2)}
+                </span>
               </div>
 
               <div className="mt-3 flex justify-between text-sm">

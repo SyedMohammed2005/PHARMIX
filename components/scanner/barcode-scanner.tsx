@@ -1,18 +1,15 @@
-
 "use client";
 
 import { useEffect, useRef, useState } from "react";
 import { BrowserMultiFormatReader } from "@zxing/browser";
+import { BarcodeFormat, DecodeHintType } from "@zxing/library";
 
 type BarcodeScannerProps = {
   onDetected: (code: string) => void;
   onClose: () => void;
 };
 
-export function BarcodeScanner({
-  onDetected,
-  onClose,
-}: BarcodeScannerProps) {
+export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const onDetectedRef = useRef(onDetected);
   const hasScanned = useRef(false);
@@ -28,7 +25,22 @@ export function BarcodeScanner({
     let active = true;
     let stopScanner: (() => void) | undefined;
 
-    const reader = new BrowserMultiFormatReader();
+    hasScanned.current = false;
+
+    const hints = new Map();
+
+    hints.set(DecodeHintType.POSSIBLE_FORMATS, [
+      BarcodeFormat.EAN_13,
+      BarcodeFormat.EAN_8,
+      BarcodeFormat.UPC_A,
+      BarcodeFormat.UPC_E,
+      BarcodeFormat.CODE_128,
+      BarcodeFormat.QR_CODE,
+    ]);
+
+    hints.set(DecodeHintType.TRY_HARDER, true);
+
+    const reader = new BrowserMultiFormatReader(hints);
 
     const startScanner = async () => {
       if (!videoRef.current) return;
@@ -38,7 +50,7 @@ export function BarcodeScanner({
           undefined,
           videoRef.current,
           (result, _decodeError, callbackControls) => {
-            if (!result || hasScanned.current || !active) {
+            if (!active || !result || hasScanned.current) {
               return;
             }
 
@@ -48,6 +60,7 @@ export function BarcodeScanner({
 
             setStatus("Code detected!");
 
+            console.log("SCANNED BARCODE VALUE:", result.getText());
             onDetectedRef.current(result.getText());
           },
         );
@@ -59,14 +72,15 @@ export function BarcodeScanner({
           return;
         }
 
+        setError("");
         setStatus("Point your camera at a barcode or QR code.");
       } catch (err) {
         if (!active) return;
 
-        console.error("Barcode scanner error:", err);
+        console.error("Barcode scanner initialization failed:", err);
 
         setError(
-          "Unable to access the camera. Check camera permissions and try again.",
+          "Scanner initialization failed. Check camera permissions and try again.",
         );
 
         setStatus("Camera unavailable");
@@ -84,9 +98,7 @@ export function BarcodeScanner({
   return (
     <div className="mt-4 rounded-lg border bg-gray-50 p-4">
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="font-semibold text-gray-900">
-          Barcode Scanner
-        </h3>
+        <h3 className="font-semibold text-gray-900">Barcode Scanner</h3>
 
         <button
           type="button"
@@ -96,19 +108,17 @@ export function BarcodeScanner({
           Close
         </button>
       </div>
+      <div className="mx-auto w-full max-w-md overflow-hidden rounded-lg bg-black">
+        <video
+          ref={videoRef}
+          className="h-64 w-full object-cover"
+          autoPlay
+          muted
+          playsInline
+        />
+      </div>
 
-      <video
-        ref={videoRef}
-        className="w-full rounded-lg bg-black"
-        autoPlay
-        muted
-        playsInline
-      />
-
-      <p className="mt-3 text-sm text-gray-600">
-        {error || status}
-      </p>
+      <p className="mt-3 text-sm text-gray-600">{error || status}</p>
     </div>
   );
 }
-

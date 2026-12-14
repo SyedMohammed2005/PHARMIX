@@ -60,7 +60,7 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
 
             setStatus("Code detected!");
 
-            console.log("SCANNED BARCODE VALUE:", result.getText());
+            // console.log("SCANNED BARCODE VALUE:", result.getText());
             onDetectedRef.current(result.getText());
           },
         );

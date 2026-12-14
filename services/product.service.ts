@@ -133,6 +133,7 @@ export async function getProductByCode(code: string) {
     },
   });
 }
+
 export async function createProduct(
   data: {
     name: string;
@@ -153,15 +154,9 @@ export async function createProduct(
   const existingProduct = await prisma.product.findFirst({
     where: {
       OR: [
-        {
-          sku: data.sku,
-        },
+        { sku: data.sku },
         ...(data.barcode
-          ? [
-              {
-                barcode: data.barcode,
-              },
-            ]
+          ? [{ barcode: data.barcode }]
           : []),
       ],
     },
@@ -180,16 +175,22 @@ export async function createProduct(
       brand: data.brand,
       sku: data.sku,
       barcode: data.barcode,
-
       purchasePrice: data.purchasePrice,
       sellingPrice: data.sellingPrice,
       mrp: data.mrp,
-
       gst: data.gst,
       requiresPrescription: data.requiresPrescription,
-
       categoryId: data.categoryId,
       supplierId: data.supplierId,
+
+      // Automatically create the initial inventory record.
+      inventory: {
+        create: {
+          quantity: 0,
+          minimumStock: 10,
+          reorderPoint: 10,
+        },
+      },
     },
 
     include: {
@@ -211,6 +212,7 @@ export async function createProduct(
 
   return product;
 }
+
 
 export async function updateProduct(
   id: string,

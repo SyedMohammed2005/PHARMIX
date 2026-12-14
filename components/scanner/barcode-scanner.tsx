@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -9,7 +10,10 @@ type BarcodeScannerProps = {
   onClose: () => void;
 };
 
-export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
+export function BarcodeScanner({
+  onDetected,
+  onClose,
+}: BarcodeScannerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const onDetectedRef = useRef(onDetected);
   const hasScanned = useRef(false);
@@ -43,12 +47,17 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
     const reader = new BrowserMultiFormatReader(hints);
 
     const startScanner = async () => {
-      if (!videoRef.current) return;
+      const video = videoRef.current;
+
+      if (!video) return;
 
       try {
+        setError("");
+        setStatus("Requesting camera access...");
+
         const controls = await reader.decodeFromVideoDevice(
           undefined,
-          videoRef.current,
+          video,
           (result, _decodeError, callbackControls) => {
             if (!active || !result || hasScanned.current) {
               return;
@@ -60,7 +69,6 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
 
             setStatus("Code detected!");
 
-            // console.log("SCANNED BARCODE VALUE:", result.getText());
             onDetectedRef.current(result.getText());
           },
         );
@@ -72,15 +80,68 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
           return;
         }
 
-        setError("");
-        setStatus("Point your camera at a barcode or QR code.");
+        // Ensure the video preview actually starts.
+        await video.play();
+
+        // Wait until camera frames are available.
+        if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+          await new Promise<void>((resolve, reject) => {
+            const timeout = window.setTimeout(() => {
+              cleanup();
+              reject(new Error("Camera video did not start."));
+            }, 5000);
+
+            const cleanup = () => {
+              window.clearTimeout(timeout);
+              video.removeEventListener("loadeddata", handleLoaded);
+              video.removeEventListener("error", handleError);
+            };
+
+            const handleLoaded = () => {
+              cleanup();
+              resolve();
+            };
+
+            const handleError = () => {
+              cleanup();
+              reject(new Error("Unable to load camera video."));
+            };
+
+            video.addEventListener("loadeddata", handleLoaded, {
+              once: true,
+            });
+
+            video.addEventListener("error", handleError, {
+              once: true,
+            });
+
+            if (
+              video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA
+            ) {
+              cleanup();
+              resolve();
+            }
+          });
+        }
+
+        if (!active) return;
+
+        if (video.videoWidth === 0 || video.videoHeight === 0) {
+          throw new Error("Camera started without video frames.");
+        }
+
+        setStatus("Camera ready. Point at a barcode or QR code.");
       } catch (err) {
         if (!active) return;
 
         console.error("Barcode scanner initialization failed:", err);
 
+        stopScanner?.();
+        video.pause();
+        video.srcObject = null;
+
         setError(
-          "Scanner initialization failed. Check camera permissions and try again.",
+          "Unable to start camera preview. Check camera permissions and try again.",
         );
 
         setStatus("Camera unavailable");
@@ -92,13 +153,29 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
     return () => {
       active = false;
       stopScanner?.();
+
+      const video = videoRef.current;
+
+      if (video) {
+        video.pause();
+
+        if (video.srcObject instanceof MediaStream) {
+          video.srcObject.getTracks().forEach((track) => {
+            track.stop();
+          });
+        }
+
+        video.srcObject = null;
+      }
     };
   }, []);
 
   return (
     <div className="mt-4 rounded-lg border bg-gray-50 p-4">
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="font-semibold text-gray-900">Barcode Scanner</h3>
+        <h3 className="font-semibold text-gray-900">
+          Barcode Scanner
+        </h3>
 
         <button
           type="button"
@@ -108,6 +185,7 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
           Close
         </button>
       </div>
+
       <div className="mx-auto w-full max-w-md overflow-hidden rounded-lg bg-black">
         <video
           ref={videoRef}
@@ -118,7 +196,9 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
         />
       </div>
 
-      <p className="mt-3 text-sm text-gray-600">{error || status}</p>
+      <p className="mt-3 text-sm text-gray-600">
+        {error || status}
+      </p>
     </div>
   );
 }

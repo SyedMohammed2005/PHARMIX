@@ -197,6 +197,7 @@ export type CustomerScalarFieldEnum = (typeof CustomerScalarFieldEnum)[keyof typ
 export const SaleScalarFieldEnum = {
   id: 'id',
   invoiceNumber: 'invoiceNumber',
+  idempotencyKey: 'idempotencyKey',
   customerId: 'customerId',
   subtotal: 'subtotal',
   discount: 'discount',

@@ -43,6 +43,7 @@ export type SaleSumAggregateOutputType = {
 export type SaleMinAggregateOutputType = {
   id: string | null
   invoiceNumber: string | null
+  idempotencyKey: string | null
   customerId: string | null
   subtotal: number | null
   discount: number | null
@@ -55,6 +56,7 @@ export type SaleMinAggregateOutputType = {
 export type SaleMaxAggregateOutputType = {
   id: string | null
   invoiceNumber: string | null
+  idempotencyKey: string | null
   customerId: string | null
   subtotal: number | null
   discount: number | null
@@ -67,6 +69,7 @@ export type SaleMaxAggregateOutputType = {
 export type SaleCountAggregateOutputType = {
   id: number
   invoiceNumber: number
+  idempotencyKey: number
   customerId: number
   subtotal: number
   discount: number
@@ -95,6 +98,7 @@ export type SaleSumAggregateInputType = {
 export type SaleMinAggregateInputType = {
   id?: true
   invoiceNumber?: true
+  idempotencyKey?: true
   customerId?: true
   subtotal?: true
   discount?: true
@@ -107,6 +111,7 @@ export type SaleMinAggregateInputType = {
 export type SaleMaxAggregateInputType = {
   id?: true
   invoiceNumber?: true
+  idempotencyKey?: true
   customerId?: true
   subtotal?: true
   discount?: true
@@ -119,6 +124,7 @@ export type SaleMaxAggregateInputType = {
 export type SaleCountAggregateInputType = {
   id?: true
   invoiceNumber?: true
+  idempotencyKey?: true
   customerId?: true
   subtotal?: true
   discount?: true
@@ -218,6 +224,7 @@ export type SaleGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
 export type SaleGroupByOutputType = {
   id: string
   invoiceNumber: string
+  idempotencyKey: string | null
   customerId: string | null
   subtotal: number
   discount: number
@@ -253,6 +260,7 @@ export type SaleWhereInput = {
   NOT?: Prisma.SaleWhereInput | Prisma.SaleWhereInput[]
   id?: Prisma.StringFilter<"Sale"> | string
   invoiceNumber?: Prisma.StringFilter<"Sale"> | string
+  idempotencyKey?: Prisma.StringNullableFilter<"Sale"> | string | null
   customerId?: Prisma.StringNullableFilter<"Sale"> | string | null
   subtotal?: Prisma.FloatFilter<"Sale"> | number
   discount?: Prisma.FloatFilter<"Sale"> | number
@@ -269,6 +277,7 @@ export type SaleWhereInput = {
 export type SaleOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   invoiceNumber?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrderInput | Prisma.SortOrder
   customerId?: Prisma.SortOrderInput | Prisma.SortOrder
   subtotal?: Prisma.SortOrder
   discount?: Prisma.SortOrder
@@ -285,6 +294,7 @@ export type SaleOrderByWithRelationInput = {
 export type SaleWhereUniqueInput = Prisma.AtLeast<{
   id?: string
   invoiceNumber?: string
+  idempotencyKey?: string
   AND?: Prisma.SaleWhereInput | Prisma.SaleWhereInput[]
   OR?: Prisma.SaleWhereInput[]
   NOT?: Prisma.SaleWhereInput | Prisma.SaleWhereInput[]
@@ -299,11 +309,12 @@ export type SaleWhereUniqueInput = Prisma.AtLeast<{
   customer?: Prisma.XOR<Prisma.CustomerNullableScalarRelationFilter, Prisma.CustomerWhereInput> | null
   items?: Prisma.SaleItemListRelationFilter
   returns?: Prisma.SaleReturnListRelationFilter
-}, "id" | "invoiceNumber">
+}, "id" | "invoiceNumber" | "idempotencyKey">
 
 export type SaleOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   invoiceNumber?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrderInput | Prisma.SortOrder
   customerId?: Prisma.SortOrderInput | Prisma.SortOrder
   subtotal?: Prisma.SortOrder
   discount?: Prisma.SortOrder
@@ -324,6 +335,7 @@ export type SaleScalarWhereWithAggregatesInput = {
   NOT?: Prisma.SaleScalarWhereWithAggregatesInput | Prisma.SaleScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"Sale"> | string
   invoiceNumber?: Prisma.StringWithAggregatesFilter<"Sale"> | string
+  idempotencyKey?: Prisma.StringNullableWithAggregatesFilter<"Sale"> | string | null
   customerId?: Prisma.StringNullableWithAggregatesFilter<"Sale"> | string | null
   subtotal?: Prisma.FloatWithAggregatesFilter<"Sale"> | number
   discount?: Prisma.FloatWithAggregatesFilter<"Sale"> | number
@@ -336,6 +348,7 @@ export type SaleScalarWhereWithAggregatesInput = {
 export type SaleCreateInput = {
   id?: string
   invoiceNumber: string
+  idempotencyKey?: string | null
   subtotal: number
   discount?: number
   tax?: number
@@ -351,6 +364,7 @@ export type SaleCreateInput = {
 export type SaleUncheckedCreateInput = {
   id?: string
   invoiceNumber: string
+  idempotencyKey?: string | null
   customerId?: string | null
   subtotal: number
   discount?: number
@@ -366,6 +380,7 @@ export type SaleUncheckedCreateInput = {
 export type SaleUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoiceNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
   discount?: Prisma.FloatFieldUpdateOperationsInput | number
   tax?: Prisma.FloatFieldUpdateOperationsInput | number
@@ -381,6 +396,7 @@ export type SaleUpdateInput = {
 export type SaleUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoiceNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
   discount?: Prisma.FloatFieldUpdateOperationsInput | number
@@ -396,6 +412,7 @@ export type SaleUncheckedUpdateInput = {
 export type SaleCreateManyInput = {
   id?: string
   invoiceNumber: string
+  idempotencyKey?: string | null
   customerId?: string | null
   subtotal: number
   discount?: number
@@ -408,6 +425,7 @@ export type SaleCreateManyInput = {
 export type SaleUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoiceNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
   discount?: Prisma.FloatFieldUpdateOperationsInput | number
   tax?: Prisma.FloatFieldUpdateOperationsInput | number
@@ -419,6 +437,7 @@ export type SaleUpdateManyMutationInput = {
 export type SaleUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoiceNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
   discount?: Prisma.FloatFieldUpdateOperationsInput | number
@@ -441,6 +460,7 @@ export type SaleOrderByRelationAggregateInput = {
 export type SaleCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   invoiceNumber?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
   customerId?: Prisma.SortOrder
   subtotal?: Prisma.SortOrder
   discount?: Prisma.SortOrder
@@ -460,6 +480,7 @@ export type SaleAvgOrderByAggregateInput = {
 export type SaleMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   invoiceNumber?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
   customerId?: Prisma.SortOrder
   subtotal?: Prisma.SortOrder
   discount?: Prisma.SortOrder
@@ -472,6 +493,7 @@ export type SaleMaxOrderByAggregateInput = {
 export type SaleMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   invoiceNumber?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
   customerId?: Prisma.SortOrder
   subtotal?: Prisma.SortOrder
   discount?: Prisma.SortOrder
@@ -588,6 +610,7 @@ export type SaleUpdateOneRequiredWithoutPaymentNestedInput = {
 export type SaleCreateWithoutCustomerInput = {
   id?: string
   invoiceNumber: string
+  idempotencyKey?: string | null
   subtotal: number
   discount?: number
   tax?: number
@@ -602,6 +625,7 @@ export type SaleCreateWithoutCustomerInput = {
 export type SaleUncheckedCreateWithoutCustomerInput = {
   id?: string
   invoiceNumber: string
+  idempotencyKey?: string | null
   subtotal: number
   discount?: number
   tax?: number
@@ -645,6 +669,7 @@ export type SaleScalarWhereInput = {
   NOT?: Prisma.SaleScalarWhereInput | Prisma.SaleScalarWhereInput[]
   id?: Prisma.StringFilter<"Sale"> | string
   invoiceNumber?: Prisma.StringFilter<"Sale"> | string
+  idempotencyKey?: Prisma.StringNullableFilter<"Sale"> | string | null
   customerId?: Prisma.StringNullableFilter<"Sale"> | string | null
   subtotal?: Prisma.FloatFilter<"Sale"> | number
   discount?: Prisma.FloatFilter<"Sale"> | number
@@ -657,6 +682,7 @@ export type SaleScalarWhereInput = {
 export type SaleCreateWithoutReturnsInput = {
   id?: string
   invoiceNumber: string
+  idempotencyKey?: string | null
   subtotal: number
   discount?: number
   tax?: number
@@ -671,6 +697,7 @@ export type SaleCreateWithoutReturnsInput = {
 export type SaleUncheckedCreateWithoutReturnsInput = {
   id?: string
   invoiceNumber: string
+  idempotencyKey?: string | null
   customerId?: string | null
   subtotal: number
   discount?: number
@@ -701,6 +728,7 @@ export type SaleUpdateToOneWithWhereWithoutReturnsInput = {
 export type SaleUpdateWithoutReturnsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoiceNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
   discount?: Prisma.FloatFieldUpdateOperationsInput | number
   tax?: Prisma.FloatFieldUpdateOperationsInput | number
@@ -715,6 +743,7 @@ export type SaleUpdateWithoutReturnsInput = {
 export type SaleUncheckedUpdateWithoutReturnsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoiceNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
   discount?: Prisma.FloatFieldUpdateOperationsInput | number
@@ -729,6 +758,7 @@ export type SaleUncheckedUpdateWithoutReturnsInput = {
 export type SaleCreateWithoutItemsInput = {
   id?: string
   invoiceNumber: string
+  idempotencyKey?: string | null
   subtotal: number
   discount?: number
   tax?: number
@@ -743,6 +773,7 @@ export type SaleCreateWithoutItemsInput = {
 export type SaleUncheckedCreateWithoutItemsInput = {
   id?: string
   invoiceNumber: string
+  idempotencyKey?: string | null
   customerId?: string | null
   subtotal: number
   discount?: number
@@ -773,6 +804,7 @@ export type SaleUpdateToOneWithWhereWithoutItemsInput = {
 export type SaleUpdateWithoutItemsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoiceNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
   discount?: Prisma.FloatFieldUpdateOperationsInput | number
   tax?: Prisma.FloatFieldUpdateOperationsInput | number
@@ -787,6 +819,7 @@ export type SaleUpdateWithoutItemsInput = {
 export type SaleUncheckedUpdateWithoutItemsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoiceNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
   discount?: Prisma.FloatFieldUpdateOperationsInput | number
@@ -801,6 +834,7 @@ export type SaleUncheckedUpdateWithoutItemsInput = {
 export type SaleCreateWithoutPaymentInput = {
   id?: string
   invoiceNumber: string
+  idempotencyKey?: string | null
   subtotal: number
   discount?: number
   tax?: number
@@ -815,6 +849,7 @@ export type SaleCreateWithoutPaymentInput = {
 export type SaleUncheckedCreateWithoutPaymentInput = {
   id?: string
   invoiceNumber: string
+  idempotencyKey?: string | null
   customerId?: string | null
   subtotal: number
   discount?: number
@@ -845,6 +880,7 @@ export type SaleUpdateToOneWithWhereWithoutPaymentInput = {
 export type SaleUpdateWithoutPaymentInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoiceNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
   discount?: Prisma.FloatFieldUpdateOperationsInput | number
   tax?: Prisma.FloatFieldUpdateOperationsInput | number
@@ -859,6 +895,7 @@ export type SaleUpdateWithoutPaymentInput = {
 export type SaleUncheckedUpdateWithoutPaymentInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoiceNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
   discount?: Prisma.FloatFieldUpdateOperationsInput | number
@@ -873,6 +910,7 @@ export type SaleUncheckedUpdateWithoutPaymentInput = {
 export type SaleCreateManyCustomerInput = {
   id?: string
   invoiceNumber: string
+  idempotencyKey?: string | null
   subtotal: number
   discount?: number
   tax?: number
@@ -884,6 +922,7 @@ export type SaleCreateManyCustomerInput = {
 export type SaleUpdateWithoutCustomerInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoiceNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
   discount?: Prisma.FloatFieldUpdateOperationsInput | number
   tax?: Prisma.FloatFieldUpdateOperationsInput | number
@@ -898,6 +937,7 @@ export type SaleUpdateWithoutCustomerInput = {
 export type SaleUncheckedUpdateWithoutCustomerInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoiceNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
   discount?: Prisma.FloatFieldUpdateOperationsInput | number
   tax?: Prisma.FloatFieldUpdateOperationsInput | number
@@ -912,6 +952,7 @@ export type SaleUncheckedUpdateWithoutCustomerInput = {
 export type SaleUncheckedUpdateManyWithoutCustomerInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoiceNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
   discount?: Prisma.FloatFieldUpdateOperationsInput | number
   tax?: Prisma.FloatFieldUpdateOperationsInput | number
@@ -963,6 +1004,7 @@ export type SaleCountOutputTypeCountReturnsArgs<ExtArgs extends runtime.Types.Ex
 export type SaleSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   invoiceNumber?: boolean
+  idempotencyKey?: boolean
   customerId?: boolean
   subtotal?: boolean
   discount?: boolean
@@ -980,6 +1022,7 @@ export type SaleSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
 export type SaleSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   invoiceNumber?: boolean
+  idempotencyKey?: boolean
   customerId?: boolean
   subtotal?: boolean
   discount?: boolean
@@ -993,6 +1036,7 @@ export type SaleSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
 export type SaleSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   invoiceNumber?: boolean
+  idempotencyKey?: boolean
   customerId?: boolean
   subtotal?: boolean
   discount?: boolean
@@ -1006,6 +1050,7 @@ export type SaleSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
 export type SaleSelectScalar = {
   id?: boolean
   invoiceNumber?: boolean
+  idempotencyKey?: boolean
   customerId?: boolean
   subtotal?: boolean
   discount?: boolean
@@ -1015,7 +1060,7 @@ export type SaleSelectScalar = {
   updatedAt?: boolean
 }
 
-export type SaleOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "invoiceNumber" | "customerId" | "subtotal" | "discount" | "tax" | "totalAmount" | "createdAt" | "updatedAt", ExtArgs["result"]["sale"]>
+export type SaleOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "invoiceNumber" | "idempotencyKey" | "customerId" | "subtotal" | "discount" | "tax" | "totalAmount" | "createdAt" | "updatedAt", ExtArgs["result"]["sale"]>
 export type SaleInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   payment?: boolean | Prisma.Sale$paymentArgs<ExtArgs>
   customer?: boolean | Prisma.Sale$customerArgs<ExtArgs>
@@ -1041,6 +1086,7 @@ export type $SalePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     invoiceNumber: string
+    idempotencyKey: string | null
     customerId: string | null
     subtotal: number
     discount: number
@@ -1477,6 +1523,7 @@ export interface Prisma__SaleClient<T, Null = never, ExtArgs extends runtime.Typ
 export interface SaleFieldRefs {
   readonly id: Prisma.FieldRef<"Sale", 'String'>
   readonly invoiceNumber: Prisma.FieldRef<"Sale", 'String'>
+  readonly idempotencyKey: Prisma.FieldRef<"Sale", 'String'>
   readonly customerId: Prisma.FieldRef<"Sale", 'String'>
   readonly subtotal: Prisma.FieldRef<"Sale", 'Float'>
   readonly discount: Prisma.FieldRef<"Sale", 'Float'>

@@ -2,7 +2,7 @@
 "use client";
 
 import { BarcodeScanner } from "@/components/scanner/barcode-scanner";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 type Product = {
   id: string;
@@ -11,6 +11,7 @@ type Product = {
   barcode?: string | null;
   sellingPrice: number;
   mrp: number;
+  gst: number;
   inventory: {
     quantity: number;
   } | null;
@@ -47,6 +48,21 @@ type CartItem = {
   quantity: number;
 };
 
+type CheckoutPayload = {
+  items: {
+    productId: string;
+    batchId: string;
+    quantity: number;
+  }[];
+  discount: number;
+  paymentMethod: "CASH" | "CARD" | "UPI";
+};
+
+type IdempotencyEntry = {
+  fingerprint: string;
+  key: string;
+};
+
 export function PosInterface() {
   const [search, setSearch] = useState("");
   const [showScanner, setShowScanner] = useState(false);
@@ -61,7 +77,6 @@ export function PosInterface() {
   const [loadingBatches, setLoadingBatches] = useState(true);
 
   const [message, setMessage] = useState("");
-
   const [showPayment, setShowPayment] = useState(false);
 
   const [paymentMethod, setPaymentMethod] = useState<
@@ -71,7 +86,13 @@ export function PosInterface() {
   const [processingSale, setProcessingSale] = useState(false);
   const [saleSuccess, setSaleSuccess] = useState("");
 
-  // Fetch all batches once
+  // Prevent duplicate checkout requests before React updates state.
+  const processingSaleRef = useRef(false);
+
+  // Retain the same key when retrying an identical checkout.
+  const idempotencyRef = useRef<IdempotencyEntry | null>(null);
+
+  // Fetch all batches once.
   useEffect(() => {
     const fetchBatches = async () => {
       setLoadingBatches(true);
@@ -96,7 +117,7 @@ export function PosInterface() {
     fetchBatches();
   }, []);
 
-  // Search products
+  // Search products.
   useEffect(() => {
     const searchProducts = async () => {
       setLoadingProducts(true);
@@ -128,32 +149,36 @@ export function PosInterface() {
     return () => clearTimeout(timeoutId);
   }, [search]);
 
-  // Get valid batches using FEFO
-  const getValidBatch = (productId: string) => {
-    const today = new Date();
+  // Get valid batches using FEFO.
 
-    const validBatches = batches
-      .filter((batch) => {
-        const expiryDate = new Date(batch.expiryDate);
+const getValidBatch = (productId: string) => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
 
-        return (
-          batch.productId === productId &&
-          batch.quantity > 0 &&
-          expiryDate >= today
-        );
-      })
-      .sort((a, b) => {
-        return (
-          new Date(a.expiryDate).getTime() -
-          new Date(b.expiryDate).getTime()
-        );
-      });
+  const validBatches = batches
+    .filter((batch) => {
+      const expiryDate = new Date(batch.expiryDate);
+      expiryDate.setHours(0, 0, 0, 0);
 
-    return validBatches[0] ?? null;
-  };
+      return (
+        batch.productId === productId &&
+        batch.quantity > 0 &&
+        expiryDate >= today
+      );
+    })
+    .sort(
+      (a, b) =>
+        new Date(a.expiryDate).getTime() -
+        new Date(b.expiryDate).getTime(),
+    );
 
-  // Add medicine to cart
+  return validBatches[0] ?? null;
+};
+
+  // Add medicine to cart.
   const addToCart = (product: Product) => {
+    if (processingSaleRef.current) return;
+
     setMessage("");
 
     const selectedBatch = getValidBatch(product.id);
@@ -162,7 +187,6 @@ export function PosInterface() {
       setMessage(
         `${product.name} does not have any valid batch available for sale.`,
       );
-
       return;
     }
 
@@ -178,7 +202,6 @@ export function PosInterface() {
           setMessage(
             `Cannot add more ${product.name}. Maximum batch stock reached.`,
           );
-
           return currentCart;
         }
 
@@ -208,7 +231,7 @@ export function PosInterface() {
     });
   };
 
-  // Handle scanned barcode or QR code
+  // Handle scanned barcode or QR code.
   const handleBarcodeDetected = async (code: string) => {
     setShowScanner(false);
     setLookingUpCode(true);
@@ -227,7 +250,6 @@ export function PosInterface() {
       }
 
       const product: Product = result.product;
-
       addToCart(product);
     } catch (error) {
       console.error("Barcode lookup failed:", error);
@@ -237,8 +259,10 @@ export function PosInterface() {
     }
   };
 
-  // Increase quantity
+  // Increase quantity.
   const increaseQuantity = (productId: string, batchId: string) => {
+    if (processingSaleRef.current) return;
+
     setMessage("");
 
     setCart((currentCart) =>
@@ -248,7 +272,6 @@ export function PosInterface() {
             setMessage(
               `Cannot add more ${item.product.name}. Maximum batch stock reached.`,
             );
-
             return item;
           }
 
@@ -263,8 +286,10 @@ export function PosInterface() {
     );
   };
 
-  // Decrease quantity
+  // Decrease quantity.
   const decreaseQuantity = (productId: string, batchId: string) => {
+    if (processingSaleRef.current) return;
+
     setCart((currentCart) =>
       currentCart
         .map((item) => {
@@ -281,12 +306,14 @@ export function PosInterface() {
     );
   };
 
-  // Update quantity manually
+  // Update quantity manually.
   const updateQuantity = (
     productId: string,
     batchId: string,
     value: string,
   ) => {
+    if (processingSaleRef.current) return;
+
     setMessage("");
 
     if (value === "") {
@@ -311,15 +338,12 @@ export function PosInterface() {
       (item) => item.product.id === productId && item.batchId === batchId,
     );
 
-    if (!cartItem) {
-      return;
-    }
+    if (!cartItem) return;
 
     if (quantity > cartItem.availableBatchStock) {
       setMessage(
         `Only ${cartItem.availableBatchStock} units of ${cartItem.product.name} are available in this batch.`,
       );
-
       return;
     }
 
@@ -332,8 +356,10 @@ export function PosInterface() {
     );
   };
 
-  // Remove item completely
+  // Remove item completely.
   const removeFromCart = (productId: string, batchId: string) => {
+    if (processingSaleRef.current) return;
+
     setCart((currentCart) =>
       currentCart.filter(
         (item) =>
@@ -342,7 +368,7 @@ export function PosInterface() {
     );
   };
 
-  // Calculate subtotal
+  // Calculate subtotal.
   const subtotal = useMemo(() => {
     return cart.reduce(
       (total, item) => total + item.unitPrice * item.quantity,
@@ -350,12 +376,12 @@ export function PosInterface() {
     );
   }, [cart]);
 
-  // Calculate GST
+  // Calculate GST using each product's actual GST percentage.
   const tax = useMemo(() => {
     return cart.reduce((total, item) => {
       const itemSubtotal = item.unitPrice * item.quantity;
-      const itemTax =
-        itemSubtotal * ((item.product.inventory ? 5 : 5) / 100);
+      const gstPercentage = item.product.gst;
+      const itemTax = itemSubtotal * (gstPercentage / 100);
 
       return total + itemTax;
     }, 0);
@@ -375,31 +401,56 @@ export function PosInterface() {
     });
   };
 
-  // Complete sale
+  // Complete sale with idempotency protection.
   const completeSale = async () => {
+    // Synchronous protection against double clicks.
+    if (processingSaleRef.current) return;
+
     if (cart.length === 0) {
       setMessage("Your cart is empty.");
       return;
     }
 
+    processingSaleRef.current = true;
     setProcessingSale(true);
     setMessage("");
     setSaleSuccess("");
 
+    const payload: CheckoutPayload = {
+      items: cart.map((item) => ({
+        productId: item.product.id,
+        batchId: item.batchId,
+        quantity: item.quantity,
+      })),
+      discount: 0,
+      paymentMethod,
+    };
+
     try {
+      // Same payload = same idempotency key.
+      // Changed cart/payment method = new idempotency key.
+      const fingerprint = JSON.stringify(payload);
+
+      if (
+        !idempotencyRef.current ||
+        idempotencyRef.current.fingerprint !== fingerprint
+      ) {
+        idempotencyRef.current = {
+          fingerprint,
+          key: crypto.randomUUID(),
+        };
+      }
+
+      const idempotencyKey = idempotencyRef.current.key;
+
       const response = await fetch("/api/sales", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          items: cart.map((item) => ({
-            productId: item.product.id,
-            batchId: item.batchId,
-            quantity: item.quantity,
-          })),
-          discount: 0,
-          paymentMethod,
+          ...payload,
+          idempotencyKey,
         }),
       });
 
@@ -414,12 +465,16 @@ export function PosInterface() {
         `Sale completed successfully! Invoice: ${result.sale.invoiceNumber}`,
       );
 
+      // Clear the key only after confirmed success.
+      idempotencyRef.current = null;
+
       setCart([]);
       setShowPayment(false);
     } catch (error) {
       console.error("Failed to complete sale:", error);
       setMessage("Something went wrong while completing the sale.");
     } finally {
+      processingSaleRef.current = false;
       setProcessingSale(false);
     }
   };
@@ -451,7 +506,7 @@ export function PosInterface() {
           <button
             type="button"
             onClick={() => setShowScanner((current) => !current)}
-            disabled={lookingUpCode}
+            disabled={lookingUpCode || processingSale}
             className="rounded-md bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
           >
             {showScanner ? "Close Scanner" : "Scan Barcode"}
@@ -519,18 +574,15 @@ export function PosInterface() {
 
                     <div className="text-right">
                       <p className="font-semibold">
-                        ₹
-                        {validBatch
-                          ? validBatch.sellingPrice
-                          : product.sellingPrice}
+                        ₹{validBatch ? validBatch.sellingPrice : product.sellingPrice}
                       </p>
 
                       <button
                         type="button"
                         onClick={() => addToCart(product)}
-                        disabled={!validBatch}
+                        disabled={!validBatch || processingSale}
                         className={`mt-3 rounded-md px-4 py-2 text-sm font-medium text-white ${
-                          validBatch
+                          validBatch && !processingSale
                             ? "bg-gray-900 hover:bg-gray-700"
                             : "cursor-not-allowed bg-gray-400"
                         }`}
@@ -603,6 +655,10 @@ export function PosInterface() {
                     <p className="text-sm text-gray-500">
                       ₹{item.unitPrice} each
                     </p>
+
+                    <p className="text-xs text-gray-500">
+                      GST: {item.product.gst}%
+                    </p>
                   </div>
 
                   <button
@@ -610,7 +666,8 @@ export function PosInterface() {
                     onClick={() =>
                       removeFromCart(item.product.id, item.batchId)
                     }
-                    className="text-sm font-medium text-red-500 hover:text-red-700"
+                    disabled={processingSale}
+                    className="text-sm font-medium text-red-500 hover:text-red-700 disabled:opacity-50"
                   >
                     Remove
                   </button>
@@ -624,7 +681,8 @@ export function PosInterface() {
                       onClick={() =>
                         decreaseQuantity(item.product.id, item.batchId)
                       }
-                      className="flex h-8 w-8 items-center justify-center rounded border font-semibold hover:bg-gray-100"
+                      disabled={processingSale}
+                      className="flex h-8 w-8 items-center justify-center rounded border font-semibold hover:bg-gray-100 disabled:opacity-50"
                     >
                       −
                     </button>
@@ -634,6 +692,7 @@ export function PosInterface() {
                       min="1"
                       max={item.availableBatchStock}
                       value={item.quantity === 0 ? "" : item.quantity}
+                      disabled={processingSale}
                       onChange={(event) =>
                         updateQuantity(
                           item.product.id,
@@ -642,6 +701,8 @@ export function PosInterface() {
                         )
                       }
                       onBlur={() => {
+                        if (processingSaleRef.current) return;
+
                         if (item.quantity < 1) {
                           setCart((currentCart) =>
                             currentCart.map((cartItem) =>
@@ -656,7 +717,7 @@ export function PosInterface() {
                           );
                         }
                       }}
-                      className="w-16 rounded-md border px-2 py-1 text-center font-semibold text-black outline-none focus:ring-2 focus:ring-gray-300"
+                      className="w-16 rounded-md border px-2 py-1 text-center font-semibold text-black outline-none focus:ring-2 focus:ring-gray-300 disabled:bg-gray-100"
                     />
 
                     <button
@@ -664,7 +725,8 @@ export function PosInterface() {
                       onClick={() =>
                         increaseQuantity(item.product.id, item.batchId)
                       }
-                      className="flex h-8 w-8 items-center justify-center rounded border font-semibold hover:bg-gray-100"
+                      disabled={processingSale}
+                      className="flex h-8 w-8 items-center justify-center rounded border font-semibold hover:bg-gray-100 disabled:opacity-50"
                     >
                       +
                     </button>
@@ -716,7 +778,8 @@ export function PosInterface() {
                   setSaleSuccess("");
                   setShowPayment(true);
                 }}
-                className="w-full rounded-md bg-gray-900 px-4 py-3 font-semibold text-white hover:bg-gray-700"
+                disabled={processingSale}
+                className="w-full rounded-md bg-gray-900 px-4 py-3 font-semibold text-white hover:bg-gray-700 disabled:opacity-50"
               >
                 Continue to Payment
               </button>
@@ -736,7 +799,8 @@ export function PosInterface() {
                       key={method}
                       type="button"
                       onClick={() => setPaymentMethod(method)}
-                      className={`rounded-md border px-3 py-3 text-sm font-semibold transition ${
+                      disabled={processingSale}
+                      className={`rounded-md border px-3 py-3 text-sm font-semibold transition disabled:opacity-50 ${
                         paymentMethod === method
                           ? "border-gray-900 bg-gray-900 text-white"
                           : "bg-white text-black hover:bg-gray-100"
@@ -765,7 +829,8 @@ export function PosInterface() {
                   <button
                     type="button"
                     onClick={() => setShowPayment(false)}
-                    className="flex-1 rounded-md border px-4 py-3 font-semibold hover:bg-gray-100"
+                    disabled={processingSale}
+                    className="flex-1 rounded-md border px-4 py-3 font-semibold hover:bg-gray-100 disabled:opacity-50"
                   >
                     Back
                   </button>

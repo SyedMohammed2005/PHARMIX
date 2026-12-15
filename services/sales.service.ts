@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { createAuditLog } from "@/services/audit.service";
 import {
@@ -28,15 +29,12 @@ export async function getSales({
   limit,
 }: GetSalesParams) {
   const skip = (page - 1) * limit;
-
   const where: Prisma.SaleWhereInput = {};
 
-  // Filter by customer
   if (customerId) {
     where.customerId = customerId;
   }
 
-  // Search by invoice number or customer name
   if (search) {
     where.OR = [
       {
@@ -56,7 +54,6 @@ export async function getSales({
     ];
   }
 
-  // Filter by payment method
   if (paymentMethod) {
     where.payment = {
       is: {
@@ -65,7 +62,6 @@ export async function getSales({
     };
   }
 
-  // Filter by date range
   if (startDate || endDate) {
     where.createdAt = {};
 
@@ -98,17 +94,13 @@ export async function getSales({
       take: limit,
     }),
 
-    prisma.sale.count({
-      where,
-    }),
+    prisma.sale.count({ where }),
   ]);
-
-  const totalPages = Math.ceil(total / limit);
 
   return {
     sales,
     total,
-    totalPages,
+    totalPages: Math.ceil(total / limit),
   };
 }
 
@@ -118,7 +110,6 @@ type ValidatedSaleItem = {
     batchId: string;
     quantity: number;
   };
-
   batch: Prisma.BatchGetPayload<{
     include: {
       product: {
@@ -132,27 +123,92 @@ type ValidatedSaleItem = {
 
 type CreateSaleParams = {
   userId: string;
-
+  idempotencyKey: string;
   customerId?: string;
-
   items: {
     productId: string;
     batchId: string;
     quantity: number;
   }[];
-
   discount: number;
   paymentMethod: PaymentMethod;
 };
 
+// Return an existing sale in the same shape as a newly created sale.
+async function getExistingSale(idempotencyKey: string) {
+  const existingSale = await prisma.sale.findUnique({
+    where: {
+      idempotencyKey,
+    },
+    include: {
+      payment: true,
+    },
+  });
+
+  if (!existingSale) {
+    return null;
+  }
+
+  // A successfully completed sale must have a payment.
+  if (!existingSale.payment) {
+    throw new Error(
+      `Existing sale ${existingSale.invoiceNumber} has no payment record.`,
+    );
+  }
+
+  const { payment, ...sale } = existingSale;
+
+  return {
+    sale,
+    payment,
+  };
+}
+function isIdempotencyConflict(error: unknown): boolean {
+  if (
+    !(error instanceof Prisma.PrismaClientKnownRequestError) ||
+    error.code !== "P2002"
+  ) {
+    return false;
+  }
+
+  const target = error.meta?.target;
+
+  if (Array.isArray(target)) {
+    return target.some(
+      (field) => String(field).toLowerCase() === "idempotencykey",
+    );
+  }
+
+  return (
+    typeof target === "string" &&
+    target.toLowerCase().includes("idempotencykey")
+  );
+}
+
 export async function createSale({
   userId,
+  idempotencyKey,
   customerId,
   items,
   discount,
   paymentMethod,
 }: CreateSaleParams) {
-  // 1. Check customer
+  // 1. Validate idempotency key.
+  if (
+    typeof idempotencyKey !== "string" ||
+    idempotencyKey.trim().length === 0
+  ) {
+    throw new Error("A valid idempotency key is required");
+  }
+
+  // 2. Return the original sale if this checkout was already processed.
+  const existingSale = await getExistingSale(idempotencyKey);
+
+  if (existingSale) {
+    return existingSale;
+  }
+
+  // 3. Validate customer.
   if (customerId) {
     const customer = await prisma.customer.findUnique({
       where: {
@@ -165,18 +221,25 @@ export async function createSale({
     }
   }
 
-  // 2. Prevent duplicate product + batch
-  const itemKeys = items.map(
-    (item) => `${item.productId}-${item.batchId}`
-  );
-
-  if (new Set(itemKeys).size !== itemKeys.length) {
-    throw new Error(
-      "Duplicate product and batch found in sale items"
-    );
+  // 4. Validate sale items.
+  if (items.length === 0) {
+    throw new Error("Sale must contain at least one item");
   }
 
-  // 3. Validate batches
+  for (const item of items) {
+    if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
+      throw new Error("Sale quantity must be a positive integer");
+    }
+  }
+
+  // 5. Prevent duplicate product + batch combinations.
+  const itemKeys = items.map((item) => `${item.productId}-${item.batchId}`);
+
+  if (new Set(itemKeys).size !== itemKeys.length) {
+    throw new Error("Duplicate product and batch found in sale items");
+  }
+
+  // 6. Validate batches.
   const validatedItems: ValidatedSaleItem[] = [];
 
   for (const item of items) {
@@ -198,32 +261,19 @@ export async function createSale({
     }
 
     if (batch.productId !== item.productId) {
-      throw new Error(
-        `Batch does not belong to product: ${item.productId}`
-      );
+      throw new Error(`Batch does not belong to product: ${item.productId}`);
     }
 
-    // 4. Expiry check
-    const today = new Date();
-
-    if (batch.expiryDate < today) {
-      throw new Error(
-        `Batch ${batch.batchNumber} is expired`
-      );
+    if (batch.expiryDate < new Date()) {
+      throw new Error(`Batch ${batch.batchNumber} is expired`);
     }
 
-    // 5. Batch stock check
     if (batch.quantity < item.quantity) {
-      throw new Error(
-        `Insufficient batch stock for ${batch.product.name}`
-      );
+      throw new Error(`Insufficient batch stock for ${batch.product.name}`);
     }
 
-    // 6. Inventory check
     if (!batch.product.inventory) {
-      throw new Error(
-        `Inventory not found for ${batch.product.name}`
-      );
+      throw new Error(`Inventory not found for ${batch.product.name}`);
     }
 
     validatedItems.push({
@@ -232,121 +282,202 @@ export async function createSale({
     });
   }
 
-  // 7. Calculate totals
+  // 7. Calculate totals using actual product GST.
   let subtotal = 0;
   let tax = 0;
 
   for (const { item, batch } of validatedItems) {
-    const itemSubtotal =
-      batch.sellingPrice * item.quantity;
-
-    const itemTax =
-      itemSubtotal * (batch.product.gst / 100);
+    const itemSubtotal = batch.sellingPrice * item.quantity;
+    const itemTax = itemSubtotal * (batch.product.gst / 100);
 
     subtotal += itemSubtotal;
     tax += itemTax;
   }
 
-  const totalAmount =
-    subtotal + tax - discount;
-
-  if (totalAmount < 0) {
-    throw new Error(
-      "Discount cannot be greater than sale amount"
-    );
+  if (!Number.isFinite(discount) || discount < 0) {
+    throw new Error("Invalid discount amount");
   }
 
-  // 8. Generate invoice number
-  const invoiceNumber = `INV-${Date.now()}`;
+  const totalAmount = subtotal + tax - discount;
 
-  // 9. Atomic transaction
-  const result = await prisma.$transaction(async (tx) => {
-    const sale = await tx.sale.create({
-      data: {
-        invoiceNumber,
-        customerId,
-        subtotal,
-        discount,
-        tax,
-        totalAmount,
+  if (totalAmount < 0) {
+    throw new Error("Discount cannot be greater than sale amount");
+  }
+
+  // 8. Execute atomic sale transaction.
+  const executeSaleTransaction = (invoiceNumber: string) =>
+    prisma.$transaction(
+      async (tx) => {
+        const sale = await tx.sale.create({
+          data: {
+            invoiceNumber,
+            idempotencyKey,
+            customerId,
+            subtotal,
+            discount,
+            tax,
+            totalAmount,
+          },
+        });
+
+        // 9. Create sale items and update stock.
+        for (const { item, batch } of validatedItems) {
+          await tx.saleItem.create({
+            data: {
+              saleId: sale.id,
+              productId: item.productId,
+              batchId: item.batchId,
+              quantity: item.quantity,
+              unitPrice: batch.sellingPrice,
+              gst: batch.product.gst,
+              subtotal: batch.sellingPrice * item.quantity,
+            },
+          });
+
+          // 10. Conditionally deduct batch stock.
+          const batchUpdate = await tx.batch.updateMany({
+            where: {
+              id: item.batchId,
+              productId: item.productId,
+              quantity: {
+                gte: item.quantity,
+              },
+              expiryDate: {
+                gte: new Date(),
+              },
+            },
+            data: {
+              quantity: {
+                decrement: item.quantity,
+              },
+            },
+          });
+
+          if (batchUpdate.count !== 1) {
+            throw new Error(
+              `CONCURRENT_STOCK_CONFLICT: Batch stock changed for ${batch.product.name}. Please refresh and try again.`,
+            );
+          }
+
+          // 11. Conditionally deduct inventory stock.
+          const inventoryUpdate = await tx.inventory.updateMany({
+            where: {
+              id: batch.product.inventory!.id,
+              productId: item.productId,
+              quantity: {
+                gte: item.quantity,
+              },
+            },
+            data: {
+              quantity: {
+                decrement: item.quantity,
+              },
+            },
+          });
+
+          if (inventoryUpdate.count !== 1) {
+            throw new Error(
+              `Insufficient inventory stock for ${batch.product.name}. Please refresh and try again.`,
+            );
+          }
+
+          // 12. Record stock transaction.
+          await tx.stockTransaction.create({
+            data: {
+              inventoryId: batch.product.inventory!.id,
+              type: StockTransactionType.SALE,
+              quantity: item.quantity,
+              reason: `Sale ${invoiceNumber}`,
+            },
+          });
+        }
+
+        // 13. Create payment.
+        const payment = await tx.payment.create({
+          data: {
+            saleId: sale.id,
+            amount: totalAmount,
+            method: paymentMethod,
+            status: PaymentStatus.COMPLETED,
+          },
+        });
+
+        return {
+          sale,
+          payment,
+        };
       },
-    });
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+      },
+    );
 
-    // 10. Create sale items and update stock
-    for (const { item, batch } of validatedItems) {
-      await tx.saleItem.create({
-        data: {
-          saleId: sale.id,
-          productId: item.productId,
-          batchId: item.batchId,
-          quantity: item.quantity,
-          unitPrice: batch.sellingPrice,
-          gst: batch.product.gst,
-          subtotal:
-            batch.sellingPrice * item.quantity,
-        },
-      });
+  // 14. Retry serialization conflicts.
+  // 14. Retry serialization and idempotency conflicts.
+  let result: Awaited<ReturnType<typeof executeSaleTransaction>> | undefined;
 
-      // Reduce batch stock
-      await tx.batch.update({
-        where: {
-          id: item.batchId,
-        },
-        data: {
-          quantity: {
-            decrement: item.quantity,
-          },
-        },
-      });
+  let isNewSale = false;
 
-      // Reduce inventory stock
-      await tx.inventory.update({
-        where: {
-          id: batch.product.inventory!.id,
-        },
-        data: {
-          quantity: {
-            decrement: item.quantity,
-          },
-        },
-      });
+  const MAX_RETRIES = 3;
 
-      // Record stock transaction
-      await tx.stockTransaction.create({
-        data: {
-          inventoryId: batch.product.inventory!.id,
-          type: StockTransactionType.SALE,
-          quantity: item.quantity,
-          reason: `Sale ${invoiceNumber}`,
-        },
-      });
+  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+    try {
+      const invoiceNumber = `INV-${Date.now()}-${randomUUID()}`;
+
+      result = await executeSaleTransaction(invoiceNumber);
+      isNewSale = true;
+      break;
+    } catch (error) {
+      // Another request may have completed this checkout.
+      if (isIdempotencyConflict(error)) {
+        for (let lookupAttempt = 1; lookupAttempt <= 3; lookupAttempt++) {
+          const existingResult = await getExistingSale(idempotencyKey);
+
+          if (existingResult) {
+            result = existingResult;
+            break;
+          }
+
+          await new Promise((resolve) =>
+            setTimeout(resolve, 100 * lookupAttempt),
+          );
+        }
+
+        if (result) {
+          break;
+        }
+
+        throw error;
+      }
+
+      const isSerializationConflict =
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2034";
+
+      if (!isSerializationConflict || attempt === MAX_RETRIES) {
+        throw error;
+      }
+
+      // Brief backoff before retrying the transaction.
+      await new Promise((resolve) => setTimeout(resolve, 100 * attempt));
     }
+  }
+  // 15. Ensure transaction result exists.
+  if (!result) {
+    throw new Error("Sale transaction could not be completed.");
+  }
 
-    // 11. Create payment
-    const payment = await tx.payment.create({
-      data: {
-        saleId: sale.id,
-        amount: totalAmount,
-        method: paymentMethod,
-        status: PaymentStatus.COMPLETED,
-      },
+  // 16. Audit only newly created sales.
+  if (isNewSale) {
+    await createAuditLog({
+      userId,
+      action: AuditAction.SALE_CREATED,
+      entity: "Sale",
+      entityId: result.sale.id,
+      description: `Sale "${result.sale.invoiceNumber}" was created`,
+      afterData: result,
     });
-
-    return {
-      sale,
-      payment,
-    };
-  });
-
-  // 12. Create audit log after successful transaction
-  await createAuditLog({
-    userId,
-    action: AuditAction.SALE_CREATED,
-    entity: "Sale",
-    entityId: result.sale.id,
-    description: `Sale "${result.sale.invoiceNumber}" was created`,
-    afterData: result,
-  });
+  }
 
   return result;
 }

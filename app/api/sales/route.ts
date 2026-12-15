@@ -1,8 +1,10 @@
+
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
   PaymentMethod,
   UserRole,
+  Prisma,
 } from "@/src/generated/prisma/client";
 import {
   getCurrentUser,
@@ -23,6 +25,10 @@ const saleItemSchema = z.object({
 });
 
 const createSaleSchema = z.object({
+  idempotencyKey: z.string().uuid(
+    "A valid checkout idempotency key is required",
+  ),
+
   customerId: z.string().optional(),
 
   items: z
@@ -31,6 +37,7 @@ const createSaleSchema = z.object({
 
   discount: z
     .number()
+    .finite()
     .min(0, "Discount cannot be negative")
     .default(0),
 
@@ -39,7 +46,6 @@ const createSaleSchema = z.object({
 
 export async function GET(request: Request) {
   try {
-    // 1. Authentication
     const currentUser = await getCurrentUser();
 
     if (!currentUser) {
@@ -48,11 +54,10 @@ export async function GET(request: Request) {
           success: false,
           message: "Not authenticated",
         },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
-    // 2. Authorization
     const allowed = hasRole(currentUser.role, [
       UserRole.ADMIN,
       UserRole.PHARMACIST,
@@ -66,11 +71,10 @@ export async function GET(request: Request) {
           success: false,
           message: "You are not authorized to view sales",
         },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
-    // 3. Read query parameters
     const { searchParams } = new URL(request.url);
 
     const customerId =
@@ -85,7 +89,7 @@ export async function GET(request: Request) {
     const paymentMethod =
       paymentMethodParam &&
       Object.values(PaymentMethod).includes(
-        paymentMethodParam as PaymentMethod
+        paymentMethodParam as PaymentMethod,
       )
         ? (paymentMethodParam as PaymentMethod)
         : undefined;
@@ -98,9 +102,7 @@ export async function GET(request: Request) {
 
     const startDate =
       startDateParam &&
-      !Number.isNaN(
-        new Date(startDateParam).getTime()
-      )
+      !Number.isNaN(new Date(startDateParam).getTime())
         ? new Date(startDateParam)
         : undefined;
 
@@ -108,30 +110,25 @@ export async function GET(request: Request) {
 
     if (
       endDateParam &&
-      !Number.isNaN(
-        new Date(endDateParam).getTime()
-      )
+      !Number.isNaN(new Date(endDateParam).getTime())
     ) {
       endDate = new Date(endDateParam);
-
-      // Include the complete selected day
       endDate.setHours(23, 59, 59, 999);
     }
 
     const page = Math.max(
       Number(searchParams.get("page")) || 1,
-      1
+      1,
     );
 
     const limit = Math.min(
       Math.max(
         Number(searchParams.get("limit")) || 10,
-        1
+        1,
       ),
-      100
+      100,
     );
 
-    // 4. Get sales from service
     const result = await getSales({
       customerId,
       search,
@@ -142,11 +139,9 @@ export async function GET(request: Request) {
       limit,
     });
 
-    // 5. Return response
     return NextResponse.json({
       success: true,
       count: result.sales.length,
-
       pagination: {
         page,
         limit,
@@ -155,24 +150,21 @@ export async function GET(request: Request) {
         hasNextPage: page < result.totalPages,
         hasPreviousPage: page > 1,
       },
-
       sales: result.sales,
     });
   } catch (error) {
-    console.error(
-      "GET /api/sales error:",
-      error
-    );
+    console.error("GET /api/sales error:", error);
 
     return NextResponse.json(
       {
         success: false,
         message: "Failed to fetch sales",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
+
 
 export async function POST(request: Request) {
   try {
@@ -185,7 +177,7 @@ export async function POST(request: Request) {
           success: false,
           message: "Not authenticated",
         },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
@@ -201,7 +193,7 @@ export async function POST(request: Request) {
           success: false,
           message: "You are not authorized to create sales",
         },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
@@ -209,26 +201,24 @@ export async function POST(request: Request) {
     const body = await request.json();
 
     // 4. Validate request
-    const validation =
-      createSaleSchema.safeParse(body);
+    const validation = createSaleSchema.safeParse(body);
 
     if (!validation.success) {
       return NextResponse.json(
         {
           success: false,
           message: "Validation failed",
-          errors:
-            validation.error.flatten().fieldErrors,
+          errors: validation.error.flatten().fieldErrors,
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     const data = validation.data;
 
-    // 5. Create sale through service
-    // Pass authenticated user's ID for audit logging
+    // 5. Create or retrieve idempotent sale
     const result = await createSale({
+      idempotencyKey: data.idempotencyKey,
       customerId: data.customerId,
       items: data.items,
       discount: data.discount,
@@ -240,23 +230,49 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         success: true,
-        message: "Sale created successfully",
+        message: "Sale processed successfully",
         ...result,
       },
-      { status: 201 }
+      { status: 200 },
     );
   } catch (error) {
-    console.error(
-      "POST /api/sales error:",
-      error
-    );
+    console.error("POST /api/sales error:", error);
 
     const message =
       error instanceof Error
         ? error.message
         : "Failed to create sale";
 
-    // Known business errors
+    // 1. Conditional stock update conflict
+    if (message.startsWith("CONCURRENT_STOCK_CONFLICT:")) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: message.replace(
+            "CONCURRENT_STOCK_CONFLICT: ",
+            "",
+          ),
+        },
+        { status: 409 },
+      );
+    }
+
+    // 2. Prisma transaction conflict
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2034"
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "Another sale modified this stock simultaneously. Please refresh and try again.",
+        },
+        { status: 409 },
+      );
+    }
+
+    // 3. Missing resources
     if (
       message === "Customer not found" ||
       message.startsWith("Batch not found") ||
@@ -267,29 +283,40 @@ export async function POST(request: Request) {
           success: false,
           message,
         },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
+    // 4. Invalid request or insufficient stock
     if (
-      message.startsWith(
-        "Duplicate product and batch"
-      ) ||
-      message.startsWith(
-        "Batch does not belong to product"
-      ) ||
+      message.startsWith("Duplicate product and batch") ||
+      message.startsWith("Batch does not belong to product") ||
       message.startsWith("Batch") ||
-      message.startsWith("Insufficient batch stock") ||
-      message.startsWith(
-        "Discount cannot be greater"
-      )
+      message.startsWith("Insufficient") ||
+      message.startsWith("Sale quantity") ||
+      message.startsWith("Sale must contain") ||
+      message.startsWith("Discount") ||
+      message.startsWith("Invalid discount")
     ) {
       return NextResponse.json(
         {
           success: false,
           message,
         },
-        { status: 400 }
+        { status: 400 },
+      );
+    }
+
+    // 5. Invalid idempotency key
+    if (
+      message === "A valid idempotency key is required"
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          message,
+        },
+        { status: 400 },
       );
     }
 
@@ -298,7 +325,7 @@ export async function POST(request: Request) {
         success: false,
         message: "Failed to create sale",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

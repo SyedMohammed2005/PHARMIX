@@ -163,6 +163,7 @@ async function getExistingSale(idempotencyKey: string) {
     payment,
   };
 }
+
 function isIdempotencyConflict(error: unknown): boolean {
   if (
     !(error instanceof Prisma.PrismaClientKnownRequestError) ||
@@ -173,17 +174,31 @@ function isIdempotencyConflict(error: unknown): boolean {
 
   const target = error.meta?.target;
 
+  // Standard Prisma error format.
   if (Array.isArray(target)) {
     return target.some(
-      (field) => String(field).toLowerCase() === "idempotencykey",
+      (field) =>
+        String(field).toLowerCase() === "idempotencykey",
     );
   }
 
-  return (
+  if (
     typeof target === "string" &&
     target.toLowerCase().includes("idempotencykey")
+  ) {
+    return true;
+  }
+
+  // Prisma 7 driver-adapter fallback.
+  // The adapter may omit meta.target.
+  const modelName = error.meta?.modelName;
+
+  return (
+    modelName === "Sale" &&
+    /idempotencyKey/i.test(error.message)
   );
 }
+
 
 export async function createSale({
   userId,

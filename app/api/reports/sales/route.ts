@@ -1,7 +1,42 @@
+
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser, hasRole } from "@/lib/authorization";
 import { UserRole } from "@/src/generated/prisma/client";
+
+const BUSINESS_TIMEZONE = "Asia/Kolkata";
+
+function getBusinessDateKey(date: Date): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: BUSINESS_TIMEZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+
+  const get = (type: string) =>
+    parts.find((part) => part.type === type)?.value ?? "";
+
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+function shiftDateKey(dateKey: string, days: number): string {
+  const [year, month, day] = dateKey.split("-").map(Number);
+
+  const date = new Date(Date.UTC(year, month - 1, day));
+  date.setUTCDate(date.getUTCDate() + days);
+
+  return date.toISOString().slice(0, 10);
+}
+
+function getBusinessDayStart(dateKey: string): Date {
+  const [year, month, day] = dateKey.split("-").map(Number);
+
+  // India is UTC+05:30.
+  return new Date(
+    Date.UTC(year, month - 1, day) - 5.5 * 60 * 60 * 1000
+  );
+}
 
 export async function GET(request: Request) {
   try {
@@ -101,7 +136,7 @@ export async function GET(request: Request) {
       }
     }
 
-    // 5. Fetch sales
+    // 5. Fetch filtered sales for the analytics report
     const sales = await prisma.sale.findMany({
       where,
       select: {
@@ -133,7 +168,91 @@ export async function GET(request: Request) {
       },
     });
 
-    // 6. Calculate report totals
+    // 6. Fetch the last 365 days independently of the main date filter
+    const todayKey = getBusinessDateKey(new Date());
+    const activityStartKey = shiftDateKey(todayKey, -364);
+
+    const activitySales = await prisma.sale.findMany({
+      where: {
+        createdAt: {
+          gte: getBusinessDayStart(activityStartKey),
+        },
+      },
+      select: {
+        createdAt: true,
+        totalAmount: true,
+      },
+      orderBy: {
+        createdAt: "asc",
+      },
+    });
+
+    // 7. Build daily sales activity
+    const activityMap = new Map<
+      string,
+      { date: string; revenue: number; orders: number }
+    >();
+
+    for (const sale of activitySales) {
+      const dateKey = getBusinessDateKey(sale.createdAt);
+      const existing = activityMap.get(dateKey);
+
+      if (existing) {
+        existing.revenue += Number(sale.totalAmount);
+        existing.orders += 1;
+      } else {
+        activityMap.set(dateKey, {
+          date: dateKey,
+          revenue: Number(sale.totalAmount),
+          orders: 1,
+        });
+      }
+    }
+
+    // Include dates with zero sales so the heatmap has no gaps
+    const dailyActivity = Array.from({ length: 365 }, (_, index) => {
+      const dateKey = shiftDateKey(activityStartKey, index);
+
+      return (
+        activityMap.get(dateKey) ?? {
+          date: dateKey,
+          revenue: 0,
+          orders: 0,
+        }
+      );
+    });
+
+    // 8. Calculate longest consecutive active-day streak
+    let longestStreak = 0;
+    let runningStreak = 0;
+
+    for (const day of dailyActivity) {
+      if (day.orders > 0) {
+        runningStreak += 1;
+        longestStreak = Math.max(longestStreak, runningStreak);
+      } else {
+        runningStreak = 0;
+      }
+    }
+
+    // 9. Calculate current streak
+    // If today has no sales, allow the streak to continue from yesterday
+    let currentStreak = 0;
+    let streakIndex = dailyActivity.length - 1;
+
+    if (dailyActivity[streakIndex]?.orders === 0) {
+      streakIndex -= 1;
+    }
+
+    for (let index = streakIndex; index >= 0; index--) {
+      if (dailyActivity[index].orders > 0) {
+        currentStreak += 1;
+      } else {
+        break;
+      }
+    }
+
+    // 10. Calculate report totals
     let totalSubtotal = 0;
     let totalDiscount = 0;
     let totalTax = 0;
@@ -156,7 +275,7 @@ export async function GET(request: Request) {
       }
     }
 
-    // 7. Payment-method breakdown
+    // 11. Payment-method breakdown
     const paymentMap: Record<
       string,
       {
@@ -193,45 +312,46 @@ export async function GET(request: Request) {
         paymentMap[method].refundedAmount;
     }
 
-    // 8. Format payment breakdown
+    // 12. Format payment breakdown
     const paymentMethods = Object.entries(paymentMap).map(
       ([method, values]) => ({
         method,
         ...values,
       })
     );
-    // 9. Create daily sales data for charts
-const dailySalesMap: Record<
-  string,
-  {
-    date: string;
-    revenue: number;
-    orders: number;
-  }
-> = {};
 
-for (const sale of sales) {
-  const date = sale.createdAt.toISOString().split("T")[0];
+    // 13. Create daily sales data for charts using India business dates
+    const dailySalesMap: Record<
+      string,
+      {
+        date: string;
+        revenue: number;
+        orders: number;
+      }
+    > = {};
 
-  if (!dailySalesMap[date]) {
-    dailySalesMap[date] = {
-      date,
-      revenue: 0,
-      orders: 0,
-    };
-  }
+    for (const sale of sales) {
+      const date = getBusinessDateKey(sale.createdAt);
 
-  dailySalesMap[date].revenue += sale.totalAmount;
-  dailySalesMap[date].orders += 1;
-}
+      if (!dailySalesMap[date]) {
+        dailySalesMap[date] = {
+          date,
+          revenue: 0,
+          orders: 0,
+        };
+      }
 
-const dailySales = Object.values(dailySalesMap).sort(
-  (a, b) =>
-    new Date(a.date).getTime() -
-    new Date(b.date).getTime()
-);
+      dailySalesMap[date].revenue += sale.totalAmount;
+      dailySalesMap[date].orders += 1;
+    }
 
-    // 9. Return report
+    const dailySales = Object.values(dailySalesMap).sort(
+      (a, b) =>
+        new Date(a.date).getTime() -
+        new Date(b.date).getTime()
+    );
+
+    // 14. Return report
     return NextResponse.json({
       success: true,
 
@@ -254,6 +374,16 @@ const dailySales = Object.values(dailySalesMap).sort(
       paymentMethods,
       dailySales,
 
+      salesActivity: {
+        timezone: BUSINESS_TIMEZONE,
+        periodDays: 365,
+        startDate: activityStartKey,
+        endDate: todayKey,
+        currentStreak,
+        longestStreak,
+        dailyActivity,
+      },
+
       sales: sales.map((sale) => ({
         id: sale.id,
         invoiceNumber: sale.invoiceNumber,
@@ -270,7 +400,6 @@ const dailySales = Object.values(dailySalesMap).sort(
       error
     );
 
-    
     return NextResponse.json(
       {
         success: false,

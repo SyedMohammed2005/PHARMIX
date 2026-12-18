@@ -35,10 +35,11 @@ const createSaleSchema = z.object({
     .array(saleItemSchema)
     .min(1, "At least one item is required"),
 
-  discount: z
+  discountPercent: z
     .number()
     .finite()
     .min(0, "Discount cannot be negative")
+    .max(100, "Discount cannot exceed 100%")
     .default(0),
 
   paymentMethod: z.nativeEnum(PaymentMethod),
@@ -221,7 +222,7 @@ export async function POST(request: Request) {
       idempotencyKey: data.idempotencyKey,
       customerId: data.customerId,
       items: data.items,
-      discount: data.discount,
+      discountPercent: data.discountPercent,
       paymentMethod: data.paymentMethod,
       userId: currentUser.userId,
     });

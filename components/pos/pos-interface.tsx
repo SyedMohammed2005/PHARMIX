@@ -54,7 +54,7 @@ type CheckoutPayload = {
     batchId: string;
     quantity: number;
   }[];
-  discount: number;
+  discountPercent: number;
   paymentMethod: "CASH" | "CARD" | "UPI";
 };
 
@@ -63,14 +63,58 @@ type IdempotencyEntry = {
   key: string;
 };
 
+type CompletedSale = {
+  id: string;
+  invoiceNumber: string;
+  createdAt: string;
+  subtotal: number;
+  discount: number;
+  discountPercent: number;
+  tax: number;
+  cgst: number;
+  sgst: number;
+  totalAmount: number;
+  customer: {
+    name: string;
+  } | null;
+  items: {
+    id: string;
+    quantity: number;
+    unitPrice: number;
+    gst: number;
+    subtotal: number;
+    product: {
+      name: string;
+      sku: string;
+    };
+    batch: {
+      batchNumber: string;
+      expiryDate: string;
+    };
+  }[];
+  payment: {
+    amount: number;
+    method: "CASH" | "CARD" | "UPI";
+    status: string;
+  } | null;
+};
+
+type InvoiceResponse = {
+  success: boolean;
+  sales: CompletedSale[];
+};
+
 export function PosInterface() {
   const [search, setSearch] = useState("");
   const [showScanner, setShowScanner] = useState(false);
   const [lookingUpCode, setLookingUpCode] = useState(false);
 
+  const [completedSale, setCompletedSale] =
+    useState<CompletedSale | null>(null);
+
+  const [discountPercent, setDiscountPercent] = useState(0);
   const [products, setProducts] = useState<Product[]>([]);
   const [batches, setBatches] = useState<Batch[]>([]);
-
   const [cart, setCart] = useState<CartItem[]>([]);
 
   const [loadingProducts, setLoadingProducts] = useState(false);
@@ -86,13 +130,10 @@ export function PosInterface() {
   const [processingSale, setProcessingSale] = useState(false);
   const [saleSuccess, setSaleSuccess] = useState("");
 
-  // Prevent duplicate checkout requests before React updates state.
   const processingSaleRef = useRef(false);
-
-  // Retain the same key when retrying an identical checkout.
   const idempotencyRef = useRef<IdempotencyEntry | null>(null);
 
-  // Fetch all batches once.
+  // Fetch batches once.
   useEffect(() => {
     const fetchBatches = async () => {
       setLoadingBatches(true);
@@ -142,38 +183,35 @@ export function PosInterface() {
       }
     };
 
-    const timeoutId = setTimeout(() => {
-      searchProducts();
-    }, 300);
+    const timeoutId = setTimeout(searchProducts, 300);
 
     return () => clearTimeout(timeoutId);
   }, [search]);
 
   // Get valid batches using FEFO.
+  const getValidBatch = (productId: string) => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
 
-const getValidBatch = (productId: string) => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+    const validBatches = batches
+      .filter((batch) => {
+        const expiryDate = new Date(batch.expiryDate);
+        expiryDate.setHours(0, 0, 0, 0);
 
-  const validBatches = batches
-    .filter((batch) => {
-      const expiryDate = new Date(batch.expiryDate);
-      expiryDate.setHours(0, 0, 0, 0);
-
-      return (
-        batch.productId === productId &&
-        batch.quantity > 0 &&
-        expiryDate >= today
+        return (
+          batch.productId === productId &&
+          batch.quantity > 0 &&
+          expiryDate >= today
+        );
+      })
+      .sort(
+        (a, b) =>
+          new Date(a.expiryDate).getTime() -
+          new Date(b.expiryDate).getTime(),
       );
-    })
-    .sort(
-      (a, b) =>
-        new Date(a.expiryDate).getTime() -
-        new Date(b.expiryDate).getTime(),
-    );
 
-  return validBatches[0] ?? null;
-};
+    return validBatches[0] ?? null;
+  };
 
   // Add medicine to cart.
   const addToCart = (product: Product) => {
@@ -208,10 +246,7 @@ const getValidBatch = (productId: string) => {
         return currentCart.map((item) =>
           item.product.id === product.id &&
           item.batchId === selectedBatch.id
-            ? {
-                ...item,
-                quantity: item.quantity + 1,
-              }
+            ? { ...item, quantity: item.quantity + 1 }
             : item,
         );
       }
@@ -275,10 +310,7 @@ const getValidBatch = (productId: string) => {
             return item;
           }
 
-          return {
-            ...item,
-            quantity: item.quantity + 1,
-          };
+          return { ...item, quantity: item.quantity + 1 };
         }
 
         return item;
@@ -292,16 +324,11 @@ const getValidBatch = (productId: string) => {
 
     setCart((currentCart) =>
       currentCart
-        .map((item) => {
-          if (item.product.id === productId && item.batchId === batchId) {
-            return {
-              ...item,
-              quantity: item.quantity - 1,
-            };
-          }
-
-          return item;
-        })
+        .map((item) =>
+          item.product.id === productId && item.batchId === batchId
+            ? { ...item, quantity: item.quantity - 1 }
+            : item,
+        )
         .filter((item) => item.quantity > 0),
     );
   };
@@ -324,15 +351,12 @@ const getValidBatch = (productId: string) => {
             : item,
         ),
       );
-
       return;
     }
 
     const quantity = Number(value);
 
-    if (!Number.isInteger(quantity) || quantity < 0) {
-      return;
-    }
+    if (!Number.isInteger(quantity) || quantity < 0) return;
 
     const cartItem = cart.find(
       (item) => item.product.id === productId && item.batchId === batchId,
@@ -368,42 +392,104 @@ const getValidBatch = (productId: string) => {
     );
   };
 
+  // Currency rounding helper.
+  const roundCurrency = (value: number) =>
+    Math.round((value + Number.EPSILON) * 100) / 100;
+
   // Calculate subtotal.
-  const subtotal = useMemo(() => {
-    return cart.reduce(
-      (total, item) => total + item.unitPrice * item.quantity,
-      0,
-    );
-  }, [cart]);
+  const subtotal = useMemo(
+    () =>
+      roundCurrency(
+        cart.reduce(
+          (total, item) => total + item.unitPrice * item.quantity,
+          0,
+        ),
+      ),
+    [cart],
+  );
 
-  // Calculate GST using each product's actual GST percentage.
-  const tax = useMemo(() => {
-    return cart.reduce((total, item) => {
-      const itemSubtotal = item.unitPrice * item.quantity;
-      const gstPercentage = item.product.gst;
-      const itemTax = itemSubtotal * (gstPercentage / 100);
+  // Calculate percentage discount.
+  const discountAmount = useMemo(
+    () => roundCurrency(subtotal * (discountPercent / 100)),
+    [subtotal, discountPercent],
+  );
 
-      return total + itemTax;
-    }, 0);
-  }, [cart]);
+  // Taxable amount after discount.
+  const taxableSubtotal = roundCurrency(subtotal - discountAmount);
 
-  const totalItems = useMemo(() => {
-    return cart.reduce((total, item) => total + item.quantity, 0);
-  }, [cart]);
+  // Calculate GST on discounted item values.
+  const tax = useMemo(
+    () =>
+      roundCurrency(
+        cart.reduce((total, item) => {
+          const itemSubtotal = item.unitPrice * item.quantity;
 
-  const totalAmount = subtotal + tax;
+          const itemDiscount =
+            subtotal > 0
+              ? discountAmount * (itemSubtotal / subtotal)
+              : 0;
 
-  const formatDate = (date: string) => {
-    return new Date(date).toLocaleDateString("en-IN", {
+          const taxableItemAmount = itemSubtotal - itemDiscount;
+
+          const itemTax = roundCurrency(
+            taxableItemAmount * (item.product.gst / 100),
+          );
+
+          return total + itemTax;
+        }, 0),
+      ),
+    [cart, subtotal, discountAmount],
+  );
+
+  // Intra-state GST breakdown.
+  const cgst = roundCurrency(tax / 2);
+  const sgst = roundCurrency(tax - cgst);
+
+  const totalItems = useMemo(
+    () => cart.reduce((total, item) => total + item.quantity, 0),
+    [cart],
+  );
+
+  const totalAmount = roundCurrency(taxableSubtotal + cgst + sgst);
+
+  const formatDate = (date: string) =>
+    new Date(date).toLocaleDateString("en-IN", {
       day: "2-digit",
       month: "short",
       year: "numeric",
     });
+
+  const formatMoney = (value: number) =>
+    `₹${Number(value).toFixed(2)}`;
+
+  // Retrieve the complete saved invoice from the GET sales API.
+  const fetchCompletedInvoice = async (invoiceNumber: string) => {
+    const invoiceResponse = await fetch(
+      `/api/sales?search=${encodeURIComponent(invoiceNumber)}&page=1&limit=1`,
+      {
+        cache: "no-store",
+      },
+    );
+
+    if (!invoiceResponse.ok) {
+      throw new Error("Unable to retrieve the saved invoice.");
+    }
+
+    const invoiceResult: InvoiceResponse = await invoiceResponse.json();
+
+    const invoice = invoiceResult.sales?.find(
+      (sale) => sale.invoiceNumber === invoiceNumber,
+    );
+
+    if (!invoiceResult.success || !invoice) {
+      throw new Error("The saved invoice could not be found.");
+    }
+
+    setCompletedSale(invoice);
   };
 
   // Complete sale with idempotency protection.
   const completeSale = async () => {
-    // Synchronous protection against double clicks.
     if (processingSaleRef.current) return;
 
     if (cart.length === 0) {
@@ -422,13 +508,11 @@ const getValidBatch = (productId: string) => {
         batchId: item.batchId,
         quantity: item.quantity,
       })),
-      discount: 0,
+      discountPercent,
       paymentMethod,
     };
 
     try {
-      // Same payload = same idempotency key.
-      // Changed cart/payment method = new idempotency key.
       const fingerprint = JSON.stringify(payload);
 
       if (
@@ -461,15 +545,29 @@ const getValidBatch = (productId: string) => {
         return;
       }
 
+      const invoiceNumber = result.sale.invoiceNumber;
+
       setSaleSuccess(
-        `Sale completed successfully! Invoice: ${result.sale.invoiceNumber}`,
+        `Sale completed successfully! Invoice: ${invoiceNumber}`,
       );
+
+      // Retrieve the full invoice after the sale is committed.
+      try {
+        await fetchCompletedInvoice(invoiceNumber);
+      } catch (invoiceError) {
+        console.error("Failed to retrieve completed invoice:", invoiceError);
+
+        setSaleSuccess(
+          `Sale completed successfully! Invoice: ${invoiceNumber}. Invoice details could not be loaded. Please open Sales History to retrieve it.`,
+        );
+      }
 
       // Clear the key only after confirmed success.
       idempotencyRef.current = null;
 
       setCart([]);
       setShowPayment(false);
+      setDiscountPercent(0);
     } catch (error) {
       console.error("Failed to complete sale:", error);
       setMessage("Something went wrong while completing the sale.");
@@ -481,6 +579,53 @@ const getValidBatch = (productId: string) => {
 
   return (
     <div className="grid gap-6 text-black lg:grid-cols-2">
+      {/* Invoice-only print styles */}
+      {completedSale && (
+        <style jsx global>{`
+          @media print {
+            @page {
+              size: auto;
+              margin: 12mm;
+            }
+
+            body * {
+              visibility: hidden !important;
+            }
+
+            #pharmix-invoice-print,
+            #pharmix-invoice-print * {
+              visibility: visible !important;
+            }
+
+            #pharmix-invoice-print {
+              position: absolute !important;
+              top: 0 !important;
+              left: 0 !important;
+              width: 100% !important;
+              max-width: none !important;
+              margin: 0 !important;
+              padding: 0 !important;
+              overflow: visible !important;
+              border: none !important;
+              box-shadow: none !important;
+            }
+
+            .pharmix-invoice-backdrop {
+              position: static !important;
+              display: block !important;
+              overflow: visible !important;
+              padding: 0 !important;
+              background: white !important;
+              backdrop-filter: none !important;
+            }
+
+            .pharmix-no-print {
+              display: none !important;
+            }
+          }
+        `}</style>
+      )}
+
       {/* LEFT SIDE - MEDICINES */}
       <div className="rounded-lg border bg-white p-6 shadow-sm">
         <div className="flex items-center justify-between">
@@ -574,7 +719,10 @@ const getValidBatch = (productId: string) => {
 
                     <div className="text-right">
                       <p className="font-semibold">
-                        ₹{validBatch ? validBatch.sellingPrice : product.sellingPrice}
+                        ₹
+                        {validBatch
+                          ? validBatch.sellingPrice
+                          : product.sellingPrice}
                       </p>
 
                       <button
@@ -708,10 +856,7 @@ const getValidBatch = (productId: string) => {
                             currentCart.map((cartItem) =>
                               cartItem.product.id === item.product.id &&
                               cartItem.batchId === item.batchId
-                                ? {
-                                    ...cartItem,
-                                    quantity: 1,
-                                  }
+                                ? { ...cartItem, quantity: 1 }
                                 : cartItem,
                             ),
                           );
@@ -745,27 +890,121 @@ const getValidBatch = (productId: string) => {
               </div>
             ))}
 
-            {/* SALE SUMMARY */}
-            <div className="mt-6 rounded-lg border bg-gray-50 p-4">
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-600">Subtotal</span>
+            {/* PROFESSIONAL BILL SUMMARY */}
+            <div className="mt-6 rounded-xl border bg-white p-5 shadow-sm">
+              <div className="mb-4 flex items-center justify-between border-b pb-3">
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900">
+                    Bill Summary
+                  </h3>
+                  <p className="text-xs text-gray-500">
+                    Tax calculation and payment breakdown
+                  </p>
+                </div>
 
-                <span className="font-medium">
-                  ₹{subtotal.toFixed(2)}
+                <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                  {totalItems} Units
                 </span>
               </div>
 
-              <div className="mt-3 flex justify-between text-sm">
-                <span className="text-gray-600">Estimated GST</span>
+              <div className="space-y-3 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Subtotal</span>
+                  <span className="font-medium">
+                    ₹{subtotal.toFixed(2)}
+                  </span>
+                </div>
 
-                <span className="font-medium">₹{tax.toFixed(2)}</span>
-              </div>
+                <div className="flex items-center justify-between gap-4">
+                  <label htmlFor="discountPercent" className="text-gray-600">
+                    Discount (%)
+                  </label>
 
-              <div className="mt-4 border-t pt-4">
-                <div className="flex justify-between text-lg font-bold">
-                  <span>Total</span>
+                  <input
+                    id="discountPercent"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.01"
+                    value={discountPercent}
+                    disabled={processingSale}
+                    onChange={(event) => {
+                      const value = event.target.value;
 
-                  <span>₹{totalAmount.toFixed(2)}</span>
+                      if (value === "") {
+                        setDiscountPercent(0);
+                        return;
+                      }
+
+                      const percentage = Number(value);
+
+                      if (Number.isFinite(percentage)) {
+                        setDiscountPercent(
+                          Math.min(100, Math.max(0, percentage)),
+                        );
+                      }
+                    }}
+                    className="w-24 rounded-md border px-3 py-2 text-right font-semibold outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+                  />
+                </div>
+
+                <div className="flex justify-between text-green-700">
+                  <span>Discount Amount</span>
+                  <span className="font-semibold">
+                    − ₹{discountAmount.toFixed(2)}
+                  </span>
+                </div>
+
+                <div className="flex justify-between border-t pt-3">
+                  <span className="text-gray-600">Taxable Amount</span>
+                  <span className="font-medium">
+                    ₹{taxableSubtotal.toFixed(2)}
+                  </span>
+                </div>
+
+                <div className="rounded-lg bg-gray-50 p-3">
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    GST Breakdown
+                  </p>
+
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">CGST</span>
+                    <span className="font-medium">
+                      ₹{cgst.toFixed(2)}
+                    </span>
+                  </div>
+
+                  <div className="mt-2 flex justify-between">
+                    <span className="text-gray-600">SGST</span>
+                    <span className="font-medium">
+                      ₹{sgst.toFixed(2)}
+                    </span>
+                  </div>
+
+                  <div className="mt-2 flex justify-between border-t pt-2">
+                    <span className="font-semibold text-gray-700">
+                      Total GST
+                    </span>
+                    <span className="font-semibold">
+                      ₹{tax.toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="border-t pt-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-base font-bold text-gray-900">
+                      Grand Total
+                    </span>
+
+                    <span className="text-2xl font-bold text-gray-900">
+                      ₹{totalAmount.toFixed(2)}
+                    </span>
+                  </div>
+
+                  <p className="mt-1 text-right text-xs text-gray-500">
+                    Inclusive of applicable GST
+                  </p>
                 </div>
               </div>
             </div>
@@ -814,7 +1053,6 @@ const getValidBatch = (productId: string) => {
                 <div className="rounded-md border bg-white p-4">
                   <div className="flex justify-between">
                     <span className="text-gray-500">Amount to Pay</span>
-
                     <span className="text-lg font-bold">
                       ₹{totalAmount.toFixed(2)}
                     </span>
@@ -849,6 +1087,235 @@ const getValidBatch = (productId: string) => {
           </div>
         )}
       </div>
+
+      {/* COMPLETED INVOICE MODAL */}
+      {completedSale && (
+        <div className="pharmix-invoice-backdrop fixed inset-0 z-[100] overflow-y-auto bg-black/60 p-3 backdrop-blur-sm sm:p-6">
+          <div
+            id="pharmix-invoice-print"
+            className="mx-auto my-4 max-w-3xl rounded-xl border border-gray-200 bg-white p-5 text-gray-900 shadow-2xl sm:my-8 sm:p-9"
+          >
+            {/* Invoice header */}
+            <div className="flex flex-wrap items-start justify-between gap-5 border-b border-gray-200 pb-6">
+              <div>
+                <div className="flex items-center gap-2">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gray-900 text-lg font-bold text-white">
+                    P
+                  </div>
+                  <h2 className="text-3xl font-extrabold tracking-tight">
+                    PHARMIX
+                  </h2>
+                </div>
+
+                <p className="mt-2 text-sm text-gray-500">
+                  Pharmacy Management System
+                </p>
+
+                <p className="mt-5 text-lg font-bold tracking-wide">
+                  TAX INVOICE
+                </p>
+              </div>
+
+              <div className="text-left sm:text-right">
+                <span className="inline-flex rounded-full bg-green-100 px-3 py-1 text-xs font-bold tracking-wide text-green-700">
+                  {completedSale.payment?.status === "COMPLETED"
+                    ? "PAID"
+                    : completedSale.payment?.status || "PAYMENT STATUS UNKNOWN"}
+                </span>
+
+                <p className="mt-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
+                  Invoice Number
+                </p>
+
+                <p className="mt-1 break-all text-sm font-bold">
+                  {completedSale.invoiceNumber}
+                </p>
+
+                <p className="mt-2 text-sm text-gray-500">
+                  {new Date(completedSale.createdAt).toLocaleString("en-IN")}
+                </p>
+              </div>
+            </div>
+
+            {/* Customer and payment details */}
+            <div className="grid gap-5 border-b border-gray-200 py-5 sm:grid-cols-2">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-gray-400">
+                  Billed To
+                </p>
+                <p className="mt-2 font-semibold">
+                  {completedSale.customer?.name || "Walk-in Customer"}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-gray-400">
+                  Payment Information
+                </p>
+                <p className="mt-2 font-semibold">
+                  {completedSale.payment?.method || "N/A"}
+                </p>
+                <p className="mt-1 text-sm text-gray-500">
+                  Amount paid:{" "}
+                  {formatMoney(
+                    completedSale.payment?.amount ??
+                      completedSale.totalAmount,
+                  )}
+                </p>
+              </div>
+            </div>
+
+            {/* Medicine details */}
+            <div className="py-5">
+              <h3 className="mb-3 text-sm font-bold uppercase tracking-wider text-gray-500">
+                Medicine Details
+              </h3>
+
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[620px] border-collapse text-left text-sm">
+                  <thead>
+                    <tr className="border-y border-gray-200 bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+                      <th className="px-3 py-3">Medicine</th>
+                      <th className="px-3 py-3">Batch / Expiry</th>
+                      <th className="px-3 py-3 text-right">Qty</th>
+                      <th className="px-3 py-3 text-right">Unit Price</th>
+                      <th className="px-3 py-3 text-right">GST</th>
+                      <th className="px-3 py-3 text-right">Amount</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {completedSale.items.map((item) => (
+                      <tr key={item.id} className="border-b border-gray-100">
+                        <td className="px-3 py-4">
+                          <p className="font-semibold">
+                            {item.product.name}
+                          </p>
+                          <p className="mt-1 text-xs text-gray-500">
+                            SKU: {item.product.sku}
+                          </p>
+                        </td>
+
+                        <td className="px-3 py-4">
+                          <p className="font-medium">
+                            {item.batch.batchNumber}
+                          </p>
+                          <p className="mt-1 text-xs text-gray-500">
+                            Exp: {formatDate(item.batch.expiryDate)}
+                          </p>
+                        </td>
+
+                        <td className="px-3 py-4 text-right">
+                          {item.quantity}
+                        </td>
+
+                        <td className="px-3 py-4 text-right">
+                          {formatMoney(item.unitPrice)}
+                        </td>
+
+                        <td className="px-3 py-4 text-right">
+                          {item.gst}%
+                        </td>
+
+                        <td className="px-3 py-4 text-right font-semibold">
+                          {formatMoney(item.subtotal)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Invoice totals */}
+            <div className="ml-auto max-w-sm border-t border-gray-200 pt-5">
+              <div className="space-y-3 text-sm">
+                <div className="flex justify-between gap-4">
+                  <span className="text-gray-500">Subtotal</span>
+                  <span className="font-medium">
+                    {formatMoney(completedSale.subtotal)}
+                  </span>
+                </div>
+
+                <div className="flex justify-between gap-4">
+                  <span className="text-gray-500">
+                    Discount ({completedSale.discountPercent}%)
+                  </span>
+                  <span className="font-medium text-green-700">
+                    - {formatMoney(completedSale.discount)}
+                  </span>
+                </div>
+
+                <div className="flex justify-between gap-4">
+                  <span className="text-gray-500">Taxable Amount</span>
+                  <span className="font-medium">
+                    {formatMoney(
+                      completedSale.subtotal - completedSale.discount,
+                    )}
+                  </span>
+                </div>
+
+                <div className="rounded-lg bg-gray-50 p-3">
+                  <p className="mb-3 text-xs font-bold uppercase tracking-wider text-gray-500">
+                    GST Breakdown
+                  </p>
+
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">CGST</span>
+                    <span>{formatMoney(completedSale.cgst)}</span>
+                  </div>
+
+                  <div className="mt-2 flex justify-between">
+                    <span className="text-gray-600">SGST</span>
+                    <span>{formatMoney(completedSale.sgst)}</span>
+                  </div>
+
+                  <div className="mt-3 flex justify-between border-t border-gray-200 pt-3 font-semibold">
+                    <span>Total GST</span>
+                    <span>{formatMoney(completedSale.tax)}</span>
+                  </div>
+                </div>
+
+                <div className="flex justify-between gap-4 border-t border-gray-200 pt-4">
+                  <span className="text-base font-bold">Grand Total</span>
+                  <span className="text-2xl font-extrabold">
+                    {formatMoney(completedSale.totalAmount)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="mt-8 border-t border-gray-200 pt-5 text-center">
+              <p className="text-sm font-semibold text-gray-700">
+                Thank you for choosing PHARMIX.
+              </p>
+              <p className="mt-1 text-xs text-gray-400">
+                Computer-generated invoice.
+              </p>
+            </div>
+
+            {/* Invoice actions */}
+            <div className="pharmix-no-print mt-7 flex flex-col-reverse gap-3 border-t border-gray-200 pt-5 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setCompletedSale(null)}
+                className="rounded-lg border border-gray-300 px-5 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
+              >
+                Close Invoice
+              </button>
+
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="rounded-lg bg-gray-900 px-6 py-3 text-sm font-semibold text-white transition hover:bg-gray-700"
+              >
+                Print Invoice
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

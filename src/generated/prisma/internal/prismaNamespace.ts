@@ -2437,7 +2437,10 @@ export const SaleScalarFieldEnum = {
   customerId: 'customerId',
   subtotal: 'subtotal',
   discount: 'discount',
+  discountPercent: 'discountPercent',
   tax: 'tax',
+  cgst: 'cgst',
+  sgst: 'sgst',
   totalAmount: 'totalAmount',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'

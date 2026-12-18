@@ -29,14 +29,20 @@ export type AggregateSale = {
 export type SaleAvgAggregateOutputType = {
   subtotal: number | null
   discount: number | null
+  discountPercent: number | null
   tax: number | null
+  cgst: number | null
+  sgst: number | null
   totalAmount: number | null
 }
 
 export type SaleSumAggregateOutputType = {
   subtotal: number | null
   discount: number | null
+  discountPercent: number | null
   tax: number | null
+  cgst: number | null
+  sgst: number | null
   totalAmount: number | null
 }
 
@@ -47,7 +53,10 @@ export type SaleMinAggregateOutputType = {
   customerId: string | null
   subtotal: number | null
   discount: number | null
+  discountPercent: number | null
   tax: number | null
+  cgst: number | null
+  sgst: number | null
   totalAmount: number | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -60,7 +69,10 @@ export type SaleMaxAggregateOutputType = {
   customerId: string | null
   subtotal: number | null
   discount: number | null
+  discountPercent: number | null
   tax: number | null
+  cgst: number | null
+  sgst: number | null
   totalAmount: number | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -73,7 +85,10 @@ export type SaleCountAggregateOutputType = {
   customerId: number
   subtotal: number
   discount: number
+  discountPercent: number
   tax: number
+  cgst: number
+  sgst: number
   totalAmount: number
   createdAt: number
   updatedAt: number
@@ -84,14 +99,20 @@ export type SaleCountAggregateOutputType = {
 export type SaleAvgAggregateInputType = {
   subtotal?: true
   discount?: true
+  discountPercent?: true
   tax?: true
+  cgst?: true
+  sgst?: true
   totalAmount?: true
 }
 
 export type SaleSumAggregateInputType = {
   subtotal?: true
   discount?: true
+  discountPercent?: true
   tax?: true
+  cgst?: true
+  sgst?: true
   totalAmount?: true
 }
 
@@ -102,7 +123,10 @@ export type SaleMinAggregateInputType = {
   customerId?: true
   subtotal?: true
   discount?: true
+  discountPercent?: true
   tax?: true
+  cgst?: true
+  sgst?: true
   totalAmount?: true
   createdAt?: true
   updatedAt?: true
@@ -115,7 +139,10 @@ export type SaleMaxAggregateInputType = {
   customerId?: true
   subtotal?: true
   discount?: true
+  discountPercent?: true
   tax?: true
+  cgst?: true
+  sgst?: true
   totalAmount?: true
   createdAt?: true
   updatedAt?: true
@@ -128,7 +155,10 @@ export type SaleCountAggregateInputType = {
   customerId?: true
   subtotal?: true
   discount?: true
+  discountPercent?: true
   tax?: true
+  cgst?: true
+  sgst?: true
   totalAmount?: true
   createdAt?: true
   updatedAt?: true
@@ -228,7 +258,10 @@ export type SaleGroupByOutputType = {
   customerId: string | null
   subtotal: number
   discount: number
+  discountPercent: number
   tax: number
+  cgst: number
+  sgst: number
   totalAmount: number
   createdAt: Date
   updatedAt: Date
@@ -264,7 +297,10 @@ export type SaleWhereInput = {
   customerId?: Prisma.StringNullableFilter<"Sale"> | string | null
   subtotal?: Prisma.FloatFilter<"Sale"> | number
   discount?: Prisma.FloatFilter<"Sale"> | number
+  discountPercent?: Prisma.FloatFilter<"Sale"> | number
   tax?: Prisma.FloatFilter<"Sale"> | number
+  cgst?: Prisma.FloatFilter<"Sale"> | number
+  sgst?: Prisma.FloatFilter<"Sale"> | number
   totalAmount?: Prisma.FloatFilter<"Sale"> | number
   createdAt?: Prisma.DateTimeFilter<"Sale"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Sale"> | Date | string
@@ -281,7 +317,10 @@ export type SaleOrderByWithRelationInput = {
   customerId?: Prisma.SortOrderInput | Prisma.SortOrder
   subtotal?: Prisma.SortOrder
   discount?: Prisma.SortOrder
+  discountPercent?: Prisma.SortOrder
   tax?: Prisma.SortOrder
+  cgst?: Prisma.SortOrder
+  sgst?: Prisma.SortOrder
   totalAmount?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -301,7 +340,10 @@ export type SaleWhereUniqueInput = Prisma.AtLeast<{
   customerId?: Prisma.StringNullableFilter<"Sale"> | string | null
   subtotal?: Prisma.FloatFilter<"Sale"> | number
   discount?: Prisma.FloatFilter<"Sale"> | number
+  discountPercent?: Prisma.FloatFilter<"Sale"> | number
   tax?: Prisma.FloatFilter<"Sale"> | number
+  cgst?: Prisma.FloatFilter<"Sale"> | number
+  sgst?: Prisma.FloatFilter<"Sale"> | number
   totalAmount?: Prisma.FloatFilter<"Sale"> | number
   createdAt?: Prisma.DateTimeFilter<"Sale"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Sale"> | Date | string
@@ -318,7 +360,10 @@ export type SaleOrderByWithAggregationInput = {
   customerId?: Prisma.SortOrderInput | Prisma.SortOrder
   subtotal?: Prisma.SortOrder
   discount?: Prisma.SortOrder
+  discountPercent?: Prisma.SortOrder
   tax?: Prisma.SortOrder
+  cgst?: Prisma.SortOrder
+  sgst?: Prisma.SortOrder
   totalAmount?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -339,7 +384,10 @@ export type SaleScalarWhereWithAggregatesInput = {
   customerId?: Prisma.StringNullableWithAggregatesFilter<"Sale"> | string | null
   subtotal?: Prisma.FloatWithAggregatesFilter<"Sale"> | number
   discount?: Prisma.FloatWithAggregatesFilter<"Sale"> | number
+  discountPercent?: Prisma.FloatWithAggregatesFilter<"Sale"> | number
   tax?: Prisma.FloatWithAggregatesFilter<"Sale"> | number
+  cgst?: Prisma.FloatWithAggregatesFilter<"Sale"> | number
+  sgst?: Prisma.FloatWithAggregatesFilter<"Sale"> | number
   totalAmount?: Prisma.FloatWithAggregatesFilter<"Sale"> | number
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Sale"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Sale"> | Date | string
@@ -351,7 +399,10 @@ export type SaleCreateInput = {
   idempotencyKey?: string | null
   subtotal: number
   discount?: number
+  discountPercent?: number
   tax?: number
+  cgst?: number
+  sgst?: number
   totalAmount: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -368,7 +419,10 @@ export type SaleUncheckedCreateInput = {
   customerId?: string | null
   subtotal: number
   discount?: number
+  discountPercent?: number
   tax?: number
+  cgst?: number
+  sgst?: number
   totalAmount: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -383,7 +437,10 @@ export type SaleUpdateInput = {
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
   discount?: Prisma.FloatFieldUpdateOperationsInput | number
+  discountPercent?: Prisma.FloatFieldUpdateOperationsInput | number
   tax?: Prisma.FloatFieldUpdateOperationsInput | number
+  cgst?: Prisma.FloatFieldUpdateOperationsInput | number
+  sgst?: Prisma.FloatFieldUpdateOperationsInput | number
   totalAmount?: Prisma.FloatFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -400,7 +457,10 @@ export type SaleUncheckedUpdateInput = {
   customerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
   discount?: Prisma.FloatFieldUpdateOperationsInput | number
+  discountPercent?: Prisma.FloatFieldUpdateOperationsInput | number
   tax?: Prisma.FloatFieldUpdateOperationsInput | number
+  cgst?: Prisma.FloatFieldUpdateOperationsInput | number
+  sgst?: Prisma.FloatFieldUpdateOperationsInput | number
   totalAmount?: Prisma.FloatFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -416,7 +476,10 @@ export type SaleCreateManyInput = {
   customerId?: string | null
   subtotal: number
   discount?: number
+  discountPercent?: number
   tax?: number
+  cgst?: number
+  sgst?: number
   totalAmount: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -428,7 +491,10 @@ export type SaleUpdateManyMutationInput = {
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
   discount?: Prisma.FloatFieldUpdateOperationsInput | number
+  discountPercent?: Prisma.FloatFieldUpdateOperationsInput | number
   tax?: Prisma.FloatFieldUpdateOperationsInput | number
+  cgst?: Prisma.FloatFieldUpdateOperationsInput | number
+  sgst?: Prisma.FloatFieldUpdateOperationsInput | number
   totalAmount?: Prisma.FloatFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -441,7 +507,10 @@ export type SaleUncheckedUpdateManyInput = {
   customerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
   discount?: Prisma.FloatFieldUpdateOperationsInput | number
+  discountPercent?: Prisma.FloatFieldUpdateOperationsInput | number
   tax?: Prisma.FloatFieldUpdateOperationsInput | number
+  cgst?: Prisma.FloatFieldUpdateOperationsInput | number
+  sgst?: Prisma.FloatFieldUpdateOperationsInput | number
   totalAmount?: Prisma.FloatFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -464,7 +533,10 @@ export type SaleCountOrderByAggregateInput = {
   customerId?: Prisma.SortOrder
   subtotal?: Prisma.SortOrder
   discount?: Prisma.SortOrder
+  discountPercent?: Prisma.SortOrder
   tax?: Prisma.SortOrder
+  cgst?: Prisma.SortOrder
+  sgst?: Prisma.SortOrder
   totalAmount?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -473,7 +545,10 @@ export type SaleCountOrderByAggregateInput = {
 export type SaleAvgOrderByAggregateInput = {
   subtotal?: Prisma.SortOrder
   discount?: Prisma.SortOrder
+  discountPercent?: Prisma.SortOrder
   tax?: Prisma.SortOrder
+  cgst?: Prisma.SortOrder
+  sgst?: Prisma.SortOrder
   totalAmount?: Prisma.SortOrder
 }
 
@@ -484,7 +559,10 @@ export type SaleMaxOrderByAggregateInput = {
   customerId?: Prisma.SortOrder
   subtotal?: Prisma.SortOrder
   discount?: Prisma.SortOrder
+  discountPercent?: Prisma.SortOrder
   tax?: Prisma.SortOrder
+  cgst?: Prisma.SortOrder
+  sgst?: Prisma.SortOrder
   totalAmount?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -497,7 +575,10 @@ export type SaleMinOrderByAggregateInput = {
   customerId?: Prisma.SortOrder
   subtotal?: Prisma.SortOrder
   discount?: Prisma.SortOrder
+  discountPercent?: Prisma.SortOrder
   tax?: Prisma.SortOrder
+  cgst?: Prisma.SortOrder
+  sgst?: Prisma.SortOrder
   totalAmount?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -506,7 +587,10 @@ export type SaleMinOrderByAggregateInput = {
 export type SaleSumOrderByAggregateInput = {
   subtotal?: Prisma.SortOrder
   discount?: Prisma.SortOrder
+  discountPercent?: Prisma.SortOrder
   tax?: Prisma.SortOrder
+  cgst?: Prisma.SortOrder
+  sgst?: Prisma.SortOrder
   totalAmount?: Prisma.SortOrder
 }
 
@@ -613,7 +697,10 @@ export type SaleCreateWithoutCustomerInput = {
   idempotencyKey?: string | null
   subtotal: number
   discount?: number
+  discountPercent?: number
   tax?: number
+  cgst?: number
+  sgst?: number
   totalAmount: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -628,7 +715,10 @@ export type SaleUncheckedCreateWithoutCustomerInput = {
   idempotencyKey?: string | null
   subtotal: number
   discount?: number
+  discountPercent?: number
   tax?: number
+  cgst?: number
+  sgst?: number
   totalAmount: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -673,7 +763,10 @@ export type SaleScalarWhereInput = {
   customerId?: Prisma.StringNullableFilter<"Sale"> | string | null
   subtotal?: Prisma.FloatFilter<"Sale"> | number
   discount?: Prisma.FloatFilter<"Sale"> | number
+  discountPercent?: Prisma.FloatFilter<"Sale"> | number
   tax?: Prisma.FloatFilter<"Sale"> | number
+  cgst?: Prisma.FloatFilter<"Sale"> | number
+  sgst?: Prisma.FloatFilter<"Sale"> | number
   totalAmount?: Prisma.FloatFilter<"Sale"> | number
   createdAt?: Prisma.DateTimeFilter<"Sale"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Sale"> | Date | string
@@ -685,7 +778,10 @@ export type SaleCreateWithoutReturnsInput = {
   idempotencyKey?: string | null
   subtotal: number
   discount?: number
+  discountPercent?: number
   tax?: number
+  cgst?: number
+  sgst?: number
   totalAmount: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -701,7 +797,10 @@ export type SaleUncheckedCreateWithoutReturnsInput = {
   customerId?: string | null
   subtotal: number
   discount?: number
+  discountPercent?: number
   tax?: number
+  cgst?: number
+  sgst?: number
   totalAmount: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -731,7 +830,10 @@ export type SaleUpdateWithoutReturnsInput = {
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
   discount?: Prisma.FloatFieldUpdateOperationsInput | number
+  discountPercent?: Prisma.FloatFieldUpdateOperationsInput | number
   tax?: Prisma.FloatFieldUpdateOperationsInput | number
+  cgst?: Prisma.FloatFieldUpdateOperationsInput | number
+  sgst?: Prisma.FloatFieldUpdateOperationsInput | number
   totalAmount?: Prisma.FloatFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -747,7 +849,10 @@ export type SaleUncheckedUpdateWithoutReturnsInput = {
   customerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
   discount?: Prisma.FloatFieldUpdateOperationsInput | number
+  discountPercent?: Prisma.FloatFieldUpdateOperationsInput | number
   tax?: Prisma.FloatFieldUpdateOperationsInput | number
+  cgst?: Prisma.FloatFieldUpdateOperationsInput | number
+  sgst?: Prisma.FloatFieldUpdateOperationsInput | number
   totalAmount?: Prisma.FloatFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -761,7 +866,10 @@ export type SaleCreateWithoutItemsInput = {
   idempotencyKey?: string | null
   subtotal: number
   discount?: number
+  discountPercent?: number
   tax?: number
+  cgst?: number
+  sgst?: number
   totalAmount: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -777,7 +885,10 @@ export type SaleUncheckedCreateWithoutItemsInput = {
   customerId?: string | null
   subtotal: number
   discount?: number
+  discountPercent?: number
   tax?: number
+  cgst?: number
+  sgst?: number
   totalAmount: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -807,7 +918,10 @@ export type SaleUpdateWithoutItemsInput = {
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
   discount?: Prisma.FloatFieldUpdateOperationsInput | number
+  discountPercent?: Prisma.FloatFieldUpdateOperationsInput | number
   tax?: Prisma.FloatFieldUpdateOperationsInput | number
+  cgst?: Prisma.FloatFieldUpdateOperationsInput | number
+  sgst?: Prisma.FloatFieldUpdateOperationsInput | number
   totalAmount?: Prisma.FloatFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -823,7 +937,10 @@ export type SaleUncheckedUpdateWithoutItemsInput = {
   customerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
   discount?: Prisma.FloatFieldUpdateOperationsInput | number
+  discountPercent?: Prisma.FloatFieldUpdateOperationsInput | number
   tax?: Prisma.FloatFieldUpdateOperationsInput | number
+  cgst?: Prisma.FloatFieldUpdateOperationsInput | number
+  sgst?: Prisma.FloatFieldUpdateOperationsInput | number
   totalAmount?: Prisma.FloatFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -837,7 +954,10 @@ export type SaleCreateWithoutPaymentInput = {
   idempotencyKey?: string | null
   subtotal: number
   discount?: number
+  discountPercent?: number
   tax?: number
+  cgst?: number
+  sgst?: number
   totalAmount: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -853,7 +973,10 @@ export type SaleUncheckedCreateWithoutPaymentInput = {
   customerId?: string | null
   subtotal: number
   discount?: number
+  discountPercent?: number
   tax?: number
+  cgst?: number
+  sgst?: number
   totalAmount: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -883,7 +1006,10 @@ export type SaleUpdateWithoutPaymentInput = {
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
   discount?: Prisma.FloatFieldUpdateOperationsInput | number
+  discountPercent?: Prisma.FloatFieldUpdateOperationsInput | number
   tax?: Prisma.FloatFieldUpdateOperationsInput | number
+  cgst?: Prisma.FloatFieldUpdateOperationsInput | number
+  sgst?: Prisma.FloatFieldUpdateOperationsInput | number
   totalAmount?: Prisma.FloatFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -899,7 +1025,10 @@ export type SaleUncheckedUpdateWithoutPaymentInput = {
   customerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
   discount?: Prisma.FloatFieldUpdateOperationsInput | number
+  discountPercent?: Prisma.FloatFieldUpdateOperationsInput | number
   tax?: Prisma.FloatFieldUpdateOperationsInput | number
+  cgst?: Prisma.FloatFieldUpdateOperationsInput | number
+  sgst?: Prisma.FloatFieldUpdateOperationsInput | number
   totalAmount?: Prisma.FloatFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -913,7 +1042,10 @@ export type SaleCreateManyCustomerInput = {
   idempotencyKey?: string | null
   subtotal: number
   discount?: number
+  discountPercent?: number
   tax?: number
+  cgst?: number
+  sgst?: number
   totalAmount: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -925,7 +1057,10 @@ export type SaleUpdateWithoutCustomerInput = {
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
   discount?: Prisma.FloatFieldUpdateOperationsInput | number
+  discountPercent?: Prisma.FloatFieldUpdateOperationsInput | number
   tax?: Prisma.FloatFieldUpdateOperationsInput | number
+  cgst?: Prisma.FloatFieldUpdateOperationsInput | number
+  sgst?: Prisma.FloatFieldUpdateOperationsInput | number
   totalAmount?: Prisma.FloatFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -940,7 +1075,10 @@ export type SaleUncheckedUpdateWithoutCustomerInput = {
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
   discount?: Prisma.FloatFieldUpdateOperationsInput | number
+  discountPercent?: Prisma.FloatFieldUpdateOperationsInput | number
   tax?: Prisma.FloatFieldUpdateOperationsInput | number
+  cgst?: Prisma.FloatFieldUpdateOperationsInput | number
+  sgst?: Prisma.FloatFieldUpdateOperationsInput | number
   totalAmount?: Prisma.FloatFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -955,7 +1093,10 @@ export type SaleUncheckedUpdateManyWithoutCustomerInput = {
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
   discount?: Prisma.FloatFieldUpdateOperationsInput | number
+  discountPercent?: Prisma.FloatFieldUpdateOperationsInput | number
   tax?: Prisma.FloatFieldUpdateOperationsInput | number
+  cgst?: Prisma.FloatFieldUpdateOperationsInput | number
+  sgst?: Prisma.FloatFieldUpdateOperationsInput | number
   totalAmount?: Prisma.FloatFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1008,7 +1149,10 @@ export type SaleSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   customerId?: boolean
   subtotal?: boolean
   discount?: boolean
+  discountPercent?: boolean
   tax?: boolean
+  cgst?: boolean
+  sgst?: boolean
   totalAmount?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1026,7 +1170,10 @@ export type SaleSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   customerId?: boolean
   subtotal?: boolean
   discount?: boolean
+  discountPercent?: boolean
   tax?: boolean
+  cgst?: boolean
+  sgst?: boolean
   totalAmount?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1040,7 +1187,10 @@ export type SaleSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   customerId?: boolean
   subtotal?: boolean
   discount?: boolean
+  discountPercent?: boolean
   tax?: boolean
+  cgst?: boolean
+  sgst?: boolean
   totalAmount?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1054,13 +1204,16 @@ export type SaleSelectScalar = {
   customerId?: boolean
   subtotal?: boolean
   discount?: boolean
+  discountPercent?: boolean
   tax?: boolean
+  cgst?: boolean
+  sgst?: boolean
   totalAmount?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type SaleOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "invoiceNumber" | "idempotencyKey" | "customerId" | "subtotal" | "discount" | "tax" | "totalAmount" | "createdAt" | "updatedAt", ExtArgs["result"]["sale"]>
+export type SaleOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "invoiceNumber" | "idempotencyKey" | "customerId" | "subtotal" | "discount" | "discountPercent" | "tax" | "cgst" | "sgst" | "totalAmount" | "createdAt" | "updatedAt", ExtArgs["result"]["sale"]>
 export type SaleInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   payment?: boolean | Prisma.Sale$paymentArgs<ExtArgs>
   customer?: boolean | Prisma.Sale$customerArgs<ExtArgs>
@@ -1090,7 +1243,10 @@ export type $SalePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     customerId: string | null
     subtotal: number
     discount: number
+    discountPercent: number
     tax: number
+    cgst: number
+    sgst: number
     totalAmount: number
     createdAt: Date
     updatedAt: Date
@@ -1527,7 +1683,10 @@ export interface SaleFieldRefs {
   readonly customerId: Prisma.FieldRef<"Sale", 'String'>
   readonly subtotal: Prisma.FieldRef<"Sale", 'Float'>
   readonly discount: Prisma.FieldRef<"Sale", 'Float'>
+  readonly discountPercent: Prisma.FieldRef<"Sale", 'Float'>
   readonly tax: Prisma.FieldRef<"Sale", 'Float'>
+  readonly cgst: Prisma.FieldRef<"Sale", 'Float'>
+  readonly sgst: Prisma.FieldRef<"Sale", 'Float'>
   readonly totalAmount: Prisma.FieldRef<"Sale", 'Float'>
   readonly createdAt: Prisma.FieldRef<"Sale", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Sale", 'DateTime'>

@@ -130,7 +130,7 @@ type CreateSaleParams = {
     batchId: string;
     quantity: number;
   }[];
-  discount: number;
+discountPercent: number;
   paymentMethod: PaymentMethod;
 };
 
@@ -204,8 +204,8 @@ export async function createSale({
   userId,
   idempotencyKey,
   customerId,
-  items,
-  discount,
+   items,
+  discountPercent,
   paymentMethod,
 }: CreateSaleParams) {
   // 1. Validate idempotency key.
@@ -298,26 +298,57 @@ export async function createSale({
   }
 
   // 7. Calculate totals using actual product GST.
-  let subtotal = 0;
+   // 7. Calculate discount and GST using actual product GST.
+  const roundCurrency = (value: number) =>
+    Math.round((value + Number.EPSILON) * 100) / 100;
+
+  if (
+    !Number.isFinite(discountPercent) ||
+    discountPercent < 0 ||
+    discountPercent > 100
+  ) {
+    throw new Error("Invalid discount percentage");
+  }
+
+  const subtotal = roundCurrency(
+    validatedItems.reduce(
+      (total, { item, batch }) =>
+        total + batch.sellingPrice * item.quantity,
+      0,
+    ),
+  );
+
+  const discount = roundCurrency(
+    subtotal * (discountPercent / 100),
+  );
+
+  const taxableSubtotal = roundCurrency(subtotal - discount);
+
   let tax = 0;
 
   for (const { item, batch } of validatedItems) {
     const itemSubtotal = batch.sellingPrice * item.quantity;
-    const itemTax = itemSubtotal * (batch.product.gst / 100);
 
-    subtotal += itemSubtotal;
-    tax += itemTax;
+    const itemDiscount =
+      subtotal > 0
+        ? discount * (itemSubtotal / subtotal)
+        : 0;
+
+    const taxableItemAmount = itemSubtotal - itemDiscount;
+
+    const itemTax = roundCurrency(
+      taxableItemAmount * (batch.product.gst / 100),
+    );
+
+    tax = roundCurrency(tax + itemTax);
   }
 
-  if (!Number.isFinite(discount) || discount < 0) {
-    throw new Error("Invalid discount amount");
-  }
+  const cgst = roundCurrency(tax / 2);
+  const sgst = roundCurrency(tax - cgst);
 
-  const totalAmount = subtotal + tax - discount;
-
-  if (totalAmount < 0) {
-    throw new Error("Discount cannot be greater than sale amount");
-  }
+  const totalAmount = roundCurrency(
+    taxableSubtotal + cgst + sgst,
+  );
 
   // 8. Execute atomic sale transaction.
   const executeSaleTransaction = (invoiceNumber: string) =>
@@ -330,7 +361,10 @@ export async function createSale({
             customerId,
             subtotal,
             discount,
+            discountPercent,
             tax,
+            cgst,
+            sgst,
             totalAmount,
           },
         });
